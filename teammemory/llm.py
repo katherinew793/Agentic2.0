@@ -11,6 +11,7 @@ cognee does not start using Ollama for graph building):
 """
 
 import os
+import re
 
 import httpx
 
@@ -22,6 +23,8 @@ TIMEOUT_SECONDS = 60
 SYSTEM_PROMPT = """You answer questions about a team, using only the numbered sources you are given.
 Rules:
 - Answer in one to three short sentences. Answer the question directly first.
+- If the sources mention a change to the thing asked about (canceled, replaced, moved, delayed or blocked), include it in the same answer: what it was, what happened, what it is now.
+- Only include facts about what was asked. Write one short paragraph, at most three sentences, then stop.
 - After each fact, cite its source number in square brackets, like [1] or [2].
 - Use only the sources. If they don't contain the answer, say "I couldn't find that in the team's memory."
 - If a LATEST UPDATE changes who does something, the answer is what the update says. Do not hedge."""
@@ -70,4 +73,29 @@ async def write_answer(question: str, docs) -> str | None:
             text = response.json()["message"]["content"].strip()
     except (httpx.HTTPError, KeyError, ValueError):
         return None  # Ollama not running, model missing, or a bad reply: fall back to key lines
+    text = _fix_citations(text, len(docs))
+    if docs[0].source == "notes":
+        # A team note is the newest word: its first sentence answers the question. A small
+        # model tends to keep going and blend in older sources, sometimes wrongly.
+        text = _first_sentence(text)
     return text or None
+
+
+def _first_sentence(text: str) -> str:
+    """The first sentence, with any citations right after it ("... this week. [1]")."""
+    match = re.match(r"\s*(.*?[.!?](?:\s*\[\d+\])*)(?=\s|$)", text, re.S)
+    return match.group(1).strip() if match else text
+
+
+def _fix_citations(text: str, n_docs: int) -> str:
+    """Keep only citations to real sources [1]..[n_docs]. Small models sometimes merge
+    numbers ("[15]" for [1] and [5]) or list them ("[1, 5]"); split those, drop the rest."""
+    def fix(match):
+        inside = match.group(1)
+        parts = re.findall(r"\d+", inside)
+        if len(parts) == 1 and not 1 <= int(parts[0]) <= n_docs:
+            parts = list(parts[0])  # "15" -> "1", "5"
+        nums = list(dict.fromkeys(int(x) for x in parts if 1 <= int(x) <= n_docs))
+        return "".join(f"[{x}]" for x in nums)
+    text = re.sub(r"\[(\d+(?:\s*[,;-]\s*\d+)*)\]", fix, text)
+    return re.sub(r"[ \t]+([.,;])", r"\1", text).strip()
