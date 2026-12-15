@@ -17,6 +17,8 @@ from teammemory import config  # noqa: F401  (must come before cognee)
 import cognee
 from cognee import SearchType
 
+from teammemory import llm
+
 DATA_SOURCES = ["discord", "confluence", "jira", "entire"]  # imported by `ingest`
 NOTES = "notes"  # taught directly; see notes.py
 SOURCES = [*DATA_SOURCES, NOTES]
@@ -61,13 +63,17 @@ class Citation:
 class Answer:
     question: str
     strategy: str
-    lines: list[tuple[str, str]]  # (line, citation key)
-    citations: list[Citation]  # ranked; the first ones back the lines
+    lines: list[tuple[str, str]]  # (line, citation key): key lines picked from the documents
+    citations: list[Citation]  # ranked; numbered [1]..[n] in the written answer
+    written: str | None = None  # answer written by the local LLM from the citations, citing [n]
+    model: str | None = None  # the LLM that wrote it
 
     def to_dict(self) -> dict:
         return {
             "question": self.question,
             "strategy": self.strategy,
+            "written": self.written,
+            "model": self.model,
             "answer": [{"text": t, "cite": k} for t, k in self.lines],
             "sources": [c.to_dict() for c in self.citations],
         }
@@ -260,7 +266,11 @@ async def ask(question: str, strategy: str = DEFAULT_STRATEGY, sources=SOURCES, 
         # A note ranked first is the newest word on this: show what it says first.
         note_line = top[0].text.partition("\n\n")[2].strip()
         lines = [(note_line, top[0].key)] + [(t, k) for t, k in lines if k != top[0].key][:2]
-    return Answer(question, strategy, lines, docs[:5])
+    citations = docs[:5]
+    # cognee found the documents; a local LLM (Ollama, called by the app, not by
+    # cognee) writes the answer from them. Without Ollama, the key lines remain.
+    written = await llm.write_answer(question, citations)
+    return Answer(question, strategy, lines, citations, written, llm.MODEL if written else None)
 
 
 def format_answer(answer: Answer) -> str:
@@ -268,7 +278,10 @@ def format_answer(answer: Answer) -> str:
         return "I couldn't find anything about that in the team's memory."
     numbers = {c.key: i + 1 for i, c in enumerate(answer.citations)}
     out = [f"Q: {answer.question}", ""]
-    out += [f"  • {line} [{numbers[key]}]" for line, key in answer.lines] or ["  (no matching lines; see sources)"]
+    if answer.written:
+        out += [f"  {answer.written}", "", f"  (written by {answer.model} from the sources below)"]
+    else:
+        out += [f"  • {line} [{numbers[key]}]" for line, key in answer.lines] or ["  (no matching lines; see sources)"]
     out += ["", "Sources:"]
     for i, c in enumerate(answer.citations, 1):
         who = f" — {', '.join(c.people)}" if c.people else ""

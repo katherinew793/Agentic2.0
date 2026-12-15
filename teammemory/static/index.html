@@ -52,6 +52,7 @@
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
           box-shadow: var(--shadow); padding: 14px 16px; }
   .answer ul { margin: 0; padding-left: 20px; }
+  .answer .written { margin: 0; font-size: 16px; line-height: 1.6; }
   .answer li { margin: 4px 0; }
   .answer li.from-note { list-style: none; margin-left: -20px; padding: 8px 10px; border-radius: 8px;
                          background: color-mix(in srgb, var(--notes) 12%, transparent); }
@@ -316,7 +317,13 @@ async function send(text) {
 function renderAnswer(r, ms) {
   if (!r.sources.length) return "I couldn't find anything about that in the team's memory.";
   const num = Object.fromEntries(r.sources.map((s, i) => [`${s.source}:${s.id}`, i + 1]));
-  const lines = r.answer.length
+  const keyAt = (n) => r.sources[n - 1] ? `${r.sources[n - 1].source}:${r.sources[n - 1].id}` : null;
+  // Written answer (local LLM): turn [1], [2] into clickable citations.
+  const written = r.written
+    ? `<p class="written">${esc(r.written).replace(/\[(\d+)\]/g, (m, n) => keyAt(+n)
+        ? `<button class="cite" data-key="${esc(keyAt(+n))}" title="Open source">${n}</button>` : m)}</p>`
+    : "";
+  const lines = written ? "" : r.answer.length
     ? `<ul>${r.answer.map((a) => `<li class="${a.cite.startsWith("notes:") ? "from-note" : ""}">${esc(a.text)}
          <button class="cite" data-key="${esc(a.cite)}" title="Open source">${num[a.cite] ?? "?"}</button></li>`).join("")}</ul>`
     : `<p>No single line matched; see the sources below.</p>`;
@@ -325,15 +332,15 @@ function renderAnswer(r, ms) {
       <span><button class="title" data-key="${esc(`${s.source}:${s.id}`)}">${esc(s.title)}</button>
       ${s.people?.length ? `<span class="who"> · ${esc(s.people.join(", "))}</span>` : ""}
       ${s.date ? `<span class="who"> · ${esc(shortDate(s.date))}</span>` : ""}
-      ${s.url ? ` · <a href="${esc(s.url)}" target="_blank" rel="noopener">link</a>` : ""}</span></div>`).join("");
-  return `${lines}<div class="sources"><h3>Sources</h3>${sources}</div>
-    <div class="answer-foot">cognee recall · ${esc(r.strategy)} search · ${ms} ms</div>`;
+      · <a href="#doc=${encodeURIComponent(`${s.source}:${s.id}`)}" data-key="${esc(`${s.source}:${s.id}`)}">link</a></span></div>`).join("");
+  return `${written}${lines}<div class="sources"><h3>Sources</h3>${sources}</div>
+    <div class="answer-foot">cognee recall · ${esc(r.strategy)} search${r.model ? ` · written by ${esc(r.model)}` : ""} · ${ms} ms</div>`;
 }
 
 // Clicking a citation opens that document in the data browser.
 $("#thread").addEventListener("click", (e) => {
   const key = e.target.closest("[data-key]")?.dataset.key;
-  if (key) { showTab("data"); openDoc(key); }
+  if (key) { e.preventDefault(); showTab("data"); openDoc(key); }
 });
 
 /* ---------------- Data browser ---------------- */
