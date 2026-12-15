@@ -1,0 +1,5 @@
+is there an easy way to test the current progress
+
+---
+
+build phase 2
