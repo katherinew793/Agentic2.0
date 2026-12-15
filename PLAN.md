@@ -1,0 +1,150 @@
+# Team Memory — Plan
+
+A tool that brings together what a team knows from chat conversations, Confluence pages and Jira tickets, so anyone can ask a plain question like:
+
+- "Who is working on the checkout project?"
+- "Why did we roll back the payments deploy?"
+- "Which tickets are linked to INC-4821?"
+
+and get an answer that names the people involved and links back to its sources.
+
+_Status: draft, 2026-12-15. Open questions are listed at the end._
+
+---
+
+## Hackathon requirements check
+
+| # | Requirement | How the plan meets it | Status |
+|---|---|---|---|
+| 1 | Two small sources in Cognee | Small fake Discord, Confluence, Jira and Entire samples, each in its own dataset (more than the two required). | Planned |
+| 2 | Runtime recall | Each chat question calls `cognee.recall` live through `POST /ask`. Nothing is pre-computed. | Planned |
+| 3 | Memory across a fresh start | **New "teach" feature:** in the chat, the user says e.g. *"Raj has taken over checkout from Dana"*. The server saves it with `cognee.remember` into a `team-notes` dataset. **Demo:** restart the server, open a new chat, ask "who owns checkout?", and the answer is Raj, citing the note. Cognee storage moves to a project folder on disk (Phase 0). | Planned (added for the hackathon) |
+| 4 | Built with Entire + one decision checkpoint | Entire is enabled and syncs to `origin`. **Gaps today:** 0 checkpoints, and the "Enable Entire" commit is not pushed. Planned decision checkpoint: **graph search vs. plain chunk/vector search for "who" questions** (Phase 2). Try both on the test set, record the results in that session, then commit the chosen default with the reason. | On track: needs pushed checkpoints |
+| 5 | Load-bearing integration | Every answer comes from `cognee.recall`. There is no LLM fallback that answers without cognee, so with cognee removed the app has nothing to say. The teach → restart → recall demo depends on cognee's persistent memory. | Planned |
+
+**Notes on #4**
+- Commit order is fine. `31d5b17 Cognee memory app` came before `d9a4198 Enable Entire`, but that commit is **starter code** (the allowed "existing commit"), not a coding-agent change.
+- From now on, every code change goes through Claude Code with Entire active. Commit often and `git push` so checkpoints sync to `origin`.
+- Demo step: `entire checkpoint explain <id>` on the search-strategy decision. It shows what we tried (both search types), what we learned (scores on the test questions) and what changed (the default search type and the prompt header format).
+
+**Scope cut for the hackathon:** Phases 4–5 (live APIs, team sharing) are out of scope. They are listed only as future work.
+
+---
+
+## Decisions so far
+
+| Topic | Decision |
+|---|---|
+| Conversation sources | **Discord** chat (sample export), plus the comment threads on **Confluence pages and Jira tickets**, plus **AI coding sessions recorded by Entire** |
+| Data for v1 | **Generated fake data** for a made-up team, with overlapping people, projects, tickets, pages and chats; live API connectors come later |
+| Interface | **Plain HTML/JS chat page** served by a local FastAPI server (no build step) |
+| Audience (v1) | **Just me, running locally**; sharing with a team comes later |
+
+---
+
+## How cognee and Entire fit in
+
+### Cognee: the memory engine (inside the product)
+Cognee stores and searches the team's knowledge.
+
+- **Ingest:** `cognee.remember(text, dataset_name=...)` turns each Slack thread, Confluence page or Jira ticket into graph entities (people, projects, tickets, incidents) and the relationships between them. It also stores embeddings for search.
+- **Answer:** `cognee.recall(question)` returns answers grounded in that graph. A question like "who is working on X" is a graph question (person → works on → project), and that is where cognee does better than plain vector search.
+- **Keep the memory up to date:** `forget` removes stale data. `list_conflicts` / `resolve_conflict` flag facts that contradict each other (for example, an owner who changed). `get_memory_provenance_graph` traces an answer back to the source it came from.
+- **Datasets:** one dataset per source (`discord`, `confluence`, `jira`, `entire`) so each can be reloaded or wiped on its own.
+
+### Entire: a data source and a record of how the tool is built
+Entire is already turned on for this repo. It records each AI coding session as a checkpoint tied to a commit: transcript, author, files touched, intent. It has two jobs here:
+
+1. **Data source (the 4th connector).** Engineering teams also "talk" in AI coding sessions. `connectors/entire.py` reads `entire checkpoint list --json` / `entire checkpoint explain <id> --json` (and `entire session intents`) and turns each checkpoint into a `Document`: author, intent, files touched, commit, short summary. The memory can then answer "who has been changing the payments code?" or "why was auto-renewal added?" by linking code work to Jira tickets and incidents. In v1 we use a **sample JSON in the same shape** as Entire's output, plus this repo's real checkpoints as a live smoke test.
+2. **Build history.** Every session spent building this tool is recorded as well, so `entire why <file>` and `entire search` explain the design choices later on.
+
+---
+
+## Architecture
+
+```
+ data/discord/*.json ──┐
+ data/confluence/*.md  │
+ data/jira/*.json      ├─► connectors/ ─► Document ─► cognee.remember(dataset=source)
+ entire CLI --json     ┘   (one per source) (common shape)       │
+ (or data/entire/*.json)                                         │
+                                                                          ▼
+                                                              cognee graph + vector store
+                                                                          │
+ Browser chat UI ◄──── FastAPI server (/ask, /ingest, /sources) ◄── cognee.recall
+```
+
+**Common `Document` shape** (every connector outputs this):
+
+```
+source:     discord | confluence | jira | entire
+id:         stable id (channel+message id, page id, issue key, checkpoint id)
+title:      thread topic / page title / issue summary / session intent
+url:        link back to the original
+author(s):  people involved
+timestamp:  created / last updated
+body:       cleaned text (Discord thread joined, Confluence page + comments, Jira description + comments, Entire session summary)
+metadata:   e.g. Jira status, assignee, project, labels, linked issues
+```
+
+Writing a header like `Source: jira SUP-1093 | Assignee: Dana | Status: In Progress` at the top of each text sent to `remember` gives cognee clear facts to pull people and ownership from. The current `memory_app.py` already does a simpler version of this.
+
+---
+
+## Phases
+
+### Phase 0: Clean up the foundations
+- [ ] Add `requirements.txt` (cognee, fastapi, uvicorn).
+- [ ] Move cognee's storage out of `.venv/site-packages/` into a project folder, e.g. `.cognee_data/` (gitignored). Today it lives inside the virtual environment, so recreating `.venv` would wipe the memory.
+- [ ] Decide on the cognee access-control setting for single-user local use (it is on by default).
+
+### Phase 1: Ingest from files (sample data)
+- [ ] Generate fake data for a made-up team (about 6 people, 3 projects) whose sources cross-reference each other: a Discord export (channels → messages JSON, as produced by common Discord export tools), Confluence pages with comments (Markdown + front-matter), Jira issues with comments (REST API JSON shape), and Entire checkpoints (`checkpoint explain --json` shape).
+- [ ] `connectors/discord.py`, `connectors/confluence.py`, `connectors/jira.py`, `connectors/entire.py` → `Document`.
+- [ ] `ingest.py`: run the connectors, then `remember` into the dataset for each source. Re-running it must not create duplicates (skip a document whose id and timestamp haven't changed).
+- [ ] CLI: `python -m teammemory ingest [--source jira]`.
+
+### Phase 2: Ask questions
+- [ ] `ask(question)` wraps `cognee.recall` and returns the answer plus source citations (id, title, url).
+- [ ] A small test set of questions with known answers taken from the sample data ("who owns X", "what caused Y", "what's blocking Z").
+- [ ] **Decision checkpoint (hackathon #4):** compare the search types (graph completion vs. chunks) on that test set and pick a default. Do it in one Claude Code session, then commit and push with the results in the commit message.
+
+### Phase 2b: Teach the memory (for the fresh-start requirement)
+- [ ] `POST /teach` (and a "Remember this" toggle in the chat) → `cognee.remember(note, dataset_name="team-notes")`, saved with the author and a timestamp.
+- [ ] Newer notes win over older facts (check `list_conflicts`, and show the date in the answer).
+- [ ] Demo script: teach → stop the server → start it again → ask in a new chat → the answer uses the note.
+
+### Phase 3: Local web chat UI
+- [ ] FastAPI app: `POST /ask`, `POST /ingest`, `GET /sources`.
+- [ ] One plain HTML/JS page: question box, answer, clickable source chips, a filter for which sources to search.
+- [ ] Run it with `python -m teammemory serve` at `http://localhost:8000`.
+
+### Phase 4: Live connectors (later)
+- [ ] Discord bot (read message history in chosen channels).
+- [ ] Entire: run the CLI live (`--all-repos` / `--project`) instead of sample JSON.
+- [ ] Atlassian Cloud REST API for Jira and Confluence (site URL + API token in `.env`).
+- [ ] Incremental sync: only fetch what has changed since the last sync time.
+
+### Phase 5: Team sharing (later)
+- [ ] Shared storage (Postgres + pgvector / a graph database), user login, per-source permissions so people only see answers from content they are allowed to read.
+
+---
+
+## Risks and things to watch
+- **Stale ownership.** "Who is working on X" changes over time. Prefer the newest source and show dates in answers, and use cognee's conflict tools.
+- **Same person, different names.** One person might appear as `dana#1234` in Discord, the GitHub user `dlee` in Entire, "Dana Lee" in Confluence and `dlee` as a Jira assignee. Plan a small alias map.
+- **Privacy.** Chat and session transcripts can be sensitive. Keep it local in v1, and keep `.env` and the stored data out of git.
+- **LLM cost and latency on ingest.** Building the graph calls the LLM for every document. Batch the calls and skip documents that haven't changed.
+
+---
+
+## Open questions
+1. **Your team's real questions.** What are 5–10 questions you'd actually ask? They become the Phase 2 test set. (If you don't have any, I'll write them to match the fake data.)
+2. **Fake team theme.** Any preference for the made-up company and its projects (e.g. an e-commerce checkout team, as in the current `data/` samples)?
+3. **Answer style.** A short direct answer with citations, or a longer summary (e.g. "Dana owns checkout; Raj is helping on the payments retry work, as of Dec 10")?
+
+## Resolved
+- Chat source: Discord (sample data); Confluence and Jira comment threads also count as conversations.
+- Entire: also a data source, and records how the tool is built.
+- Data: generated fake data.
+- UI: plain HTML page.
