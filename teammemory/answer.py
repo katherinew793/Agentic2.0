@@ -1,0 +1,211 @@
+"""Answer a question from cognee's memory, with citations.
+
+Everything in an answer comes from what `cognee.recall` returns at the time
+of the question: the passages, the people, the links. No local files are
+read here, so without cognee there is no answer.
+
+No LLM is configured, so answers are extractive: the lines from the top
+documents that best match the question, each cited to its source document.
+"""
+
+import math
+import re
+from dataclasses import dataclass, field
+
+from teammemory import config  # noqa: F401  (must come before cognee)
+
+import cognee
+from cognee import SearchType
+
+SOURCES = ["discord", "confluence", "jira", "entire"]
+
+# How each strategy asks cognee. Chunk searches return one result per
+# passage; the completion types return one block of context (only_context,
+# because no LLM is configured to write a reply).
+STRATEGIES = {
+    "hybrid": dict(query_type=None),  # cognee's default routing
+    "graph": dict(query_type=SearchType.GRAPH_COMPLETION, only_context=True),
+    "vector": dict(query_type=SearchType.CHUNKS),
+    "lexical": dict(query_type=SearchType.CHUNKS_LEXICAL),
+}
+FUSED_FROM = ("vector", "lexical", "graph")
+DEFAULT_STRATEGY = "fused"  # see docs/decisions/search-strategy.md
+
+HEADER = re.compile(r"^Source: (\w+) (\S+)$", re.MULTILINE)
+STOPWORDS = set("""a an the is are was were be been of to in on for by with and or at as it its this that
+what who whom which why when where how does did do has have had our we us i you they he she them his her
+from about into over than then there their there's any all can could should would will""".split())
+
+
+@dataclass
+class Citation:
+    key: str  # "<source>:<id>"
+    source: str
+    id: str
+    title: str = ""
+    url: str = ""
+    date: str = ""
+    people: list[str] = field(default_factory=list)
+    text: str = ""  # the document text as cognee returned it
+
+    def to_dict(self) -> dict:
+        return {k: v for k, v in self.__dict__.items() if k != "text"}
+
+
+@dataclass
+class Answer:
+    question: str
+    strategy: str
+    lines: list[tuple[str, str]]  # (line, citation key)
+    citations: list[Citation]  # ranked; the first ones back the lines
+
+    def to_dict(self) -> dict:
+        return {
+            "question": self.question,
+            "strategy": self.strategy,
+            "answer": [{"text": t, "cite": k} for t, k in self.lines],
+            "sources": [c.to_dict() for c in self.citations],
+        }
+
+
+def _documents_in(text: str) -> list[Citation]:
+    """Split recalled text into the documents it contains, in order of appearance."""
+    found = []
+    matches = list(HEADER.finditer(text))
+    for i, m in enumerate(matches):
+        end = matches[i + 1].start() if i + 1 < len(matches) else len(text)
+        block = text[m.start():end]
+        block = block.split("__node_content_end__")[0].split("\n---\n")[0].split("\n## Relevant ")[0].strip("`\n ")
+        fields = dict(re.findall(r"^(Title|URL|Date|People): (.*)$", block, re.MULTILINE))
+        found.append(Citation(
+            key=f"{m.group(1)}:{m.group(2)}", source=m.group(1), id=m.group(2),
+            title=fields.get("Title", ""), url=fields.get("URL", ""), date=fields.get("Date", ""),
+            people=[p.strip() for p in fields.get("People", "").split(",") if p.strip()],
+            text=block,
+        ))
+    return found
+
+
+def _rank(docs: list[Citation], sources: list[str]) -> list[Citation]:
+    """Keep the first copy of each document, from the chosen sources only."""
+    seen, ranked = set(), []
+    for d in docs:
+        if d.key not in seen and d.source in sources:
+            seen.add(d.key)
+            ranked.append(d)
+    return ranked
+
+
+async def retrieve(question: str, strategy: str, sources=SOURCES, top_k: int = 10) -> list[Citation]:
+    """Ranked documents for a question, using one strategy."""
+    if strategy == "fused":
+        return await _fused(question, sources, top_k)
+    results = await cognee.recall(question, datasets=list(sources), top_k=top_k, **STRATEGIES[strategy])
+    docs = []
+    for r in results:
+        docs += _documents_in(r.text)
+    return _rank(docs, sources)
+
+
+async def _fused(question: str, sources, top_k: int, k: int = 60) -> list[Citation]:
+    """Reciprocal rank fusion of several strategies: documents that rank well in more of them come first."""
+    scores, by_key = {}, {}
+    for name in FUSED_FROM:
+        for rank, doc in enumerate(await retrieve(question, name, sources, top_k)):
+            scores[doc.key] = scores.get(doc.key, 0.0) + 1.0 / (k + rank + 1)
+            by_key.setdefault(doc.key, doc)
+    return [by_key[key] for key in sorted(scores, key=scores.get, reverse=True)]
+
+
+def _stem(word: str) -> str:
+    """Very light stemming so "blocking", "blocked" and "blocks" all match "block"."""
+    for suffix in ("ing", "ed", "es", "s"):
+        if word.endswith(suffix) and len(word) - len(suffix) >= 3:
+            return word[: -len(suffix)]
+    return word
+
+
+TICKET = re.compile(r"^[a-z]+-\d+$")  # pay-15, inc-4821: keep whole
+
+
+def _terms(text: str) -> set[str]:
+    words = []
+    for w in re.findall(r"[a-z0-9][a-z0-9\-]*", text.lower()):
+        words.append(w)
+        if "-" in w and not TICKET.match(w):
+            words += w.split("-")  # "checkout-v2" also counts as "checkout" and "v2"
+    return {_stem(w) for w in words if w not in STOPWORDS and len(w) > 1}
+
+
+# Header lines that state a fact worth showing as an answer line.
+FACT_LINE = re.compile(r"^(Assignee|Reporter|Status|Links|Author|Page author|Project|Channel): ")
+
+
+def _best_lines(question: str, docs: list[Citation], max_lines: int = 3) -> list[tuple[str, str]]:
+    """The lines from the top documents that best match the question.
+
+    Each question word counts by how rare it is among the candidate lines
+    (IDF), so a word like "blocking" outweighs "Checkout v2", which appears
+    almost everywhere. Lines from higher-ranked documents get a small bonus.
+    """
+    q = _terms(question)
+    lines = []
+    for rank, doc in enumerate(docs):
+        header, _, body = doc.text.partition("\n\n")
+        facts = [line for line in header.splitlines() if FACT_LINE.match(line)]
+        for line in facts + body.splitlines():
+            line = line.strip(" -*#")
+            if len(line) >= 12 and line != doc.title:
+                lines.append((rank, line, doc.key, _terms(line)))
+    if not lines:
+        return []
+
+    n = len(lines)
+    idf = {t: math.log(1 + n / (1 + sum(t in terms for *_, terms in lines))) for t in q}
+    # Words found in every top document name the topic, not what is being
+    # asked about it: "Checkout v2" in "What is blocking the Checkout v2 launch?".
+    doc_terms = [_terms(d.text) for d in docs]
+    for t in q:
+        if len(docs) > 1 and all(t in terms for terms in doc_terms):
+            idf[t] *= 0.25
+    people = {name for d in docs for name in d.people}
+    asks_who = question.strip().lower().startswith(("who", "whose"))
+
+    scored = []
+    for rank, line, key, terms in lines:
+        score = sum(idf[t] for t in q & terms)
+        if score and asks_who and any(name in line for name in people):
+            score *= 1.5
+        if score:
+            scored.append((score * (1 - 0.1 * rank), line, key))
+    scored.sort(key=lambda c: c[0], reverse=True)
+
+    picked, seen = [], set()
+    for _, line, key in scored:
+        if line not in seen:
+            seen.add(line)
+            picked.append((line, key))
+        if len(picked) == max_lines:
+            break
+    return picked
+
+
+async def ask(question: str, strategy: str = DEFAULT_STRATEGY, sources=SOURCES, top_docs: int = 3) -> Answer:
+    docs = await retrieve(question, strategy, sources)
+    top = docs[:top_docs]
+    return Answer(question, strategy, _best_lines(question, top), docs[:5])
+
+
+def format_answer(answer: Answer) -> str:
+    if not answer.citations:
+        return "I couldn't find anything about that in the team's memory."
+    numbers = {c.key: i + 1 for i, c in enumerate(answer.citations)}
+    out = [f"Q: {answer.question}", ""]
+    out += [f"  • {line} [{numbers[key]}]" for line, key in answer.lines] or ["  (no matching lines; see sources)"]
+    out += ["", "Sources:"]
+    for i, c in enumerate(answer.citations, 1):
+        who = f" — {', '.join(c.people)}" if c.people else ""
+        out.append(f"  [{i}] {c.source} · {c.title}{who}")
+        if c.url:
+            out.append(f"      {c.url}")
+    return "\n".join(out)

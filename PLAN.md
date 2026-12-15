@@ -19,7 +19,7 @@ _Status: draft, 2026-12-15. Open questions are listed at the end._
 | 1 | Two small sources in Cognee | Small fake Discord, Confluence, Jira and Entire samples, each in its own dataset (more than the two required). | Planned |
 | 2 | Runtime recall | Each chat question calls `cognee.recall` live through `POST /ask`. Nothing is pre-computed. | Planned |
 | 3 | Memory across a fresh start | **New "teach" feature:** in the chat, the user says e.g. *"Raj has taken over checkout from Dana"*. The server saves it with `cognee.remember` into a `team-notes` dataset. **Demo:** restart the server, open a new chat, ask "who owns checkout?", and the answer is Raj, citing the note. Cognee storage moves to a project folder on disk (Phase 0). | Planned (added for the hackathon) |
-| 4 | Built with Entire + one decision checkpoint | Entire is enabled; checkpoints are attached to each commit and uploaded to `origin` (`main` is pushed to GitHub, then `entire checkpoint push`). Candidate decision checkpoints: **running cognee without an LLM** (`01M9XT82PWDPGASYJP0NXGJ8RE`: Ollama llama3.2:3b timed out → local GLiNER2 extraction), or **graph search vs. plain chunk/vector search for "who" questions** (Phase 2). Try both on the test set, record the results in that session, then commit the chosen default with the reason. | On track |
+| 4 | Built with Entire + one decision checkpoint | Entire is enabled; checkpoints are attached to each commit and uploaded to `origin` (`main` is pushed to GitHub, then `entire checkpoint push`). Decision checkpoints: **search strategy** (Phase 2 commit; see `docs/decisions/search-strategy.md`) and **running cognee without an LLM** (`01M9XT82PWDPGASYJP0NXGJ8RE`). Originally planned as **graph search vs. plain chunk/vector search for "who" questions** (Phase 2). Try both on the test set, record the results in that session, then commit the chosen default with the reason. | On track |
 | 5 | Load-bearing integration | Every answer comes from `cognee.recall`. There is no LLM fallback that answers without cognee, so with cognee removed the app has nothing to say. The teach → restart → recall demo depends on cognee's persistent memory. | Planned |
 
 **Notes on #4**
@@ -108,13 +108,14 @@ Writing a header like `Source: jira SUP-1093 | Assignee: Dana | Status: In Progr
 - [x] CLI: `python -m teammemory ingest [--source jira] [--entire-live] [--reset]` and `python -m teammemory ask "..."`.
 
 ### Phase 2: Ask questions
-- [ ] Found in Phase 1: the right passages are retrieved but not always first. For "What is blocking the Checkout v2 launch?", CHK-31 ("is blocked by PAY-15") ranks 3rd and the Discord message 4th. Fix the ranking as part of the search-type comparison.
-- [ ] Found in Phase 1: "What caused the checkout 502 errors?" ranks the postmortem 7th and the #incidents chat 10th, behind loosely related checkout documents.
-- [ ] Found in Phase 1: results show `dataset_name` None when searching several datasets. Citations should come from each document's `Source:` header line instead.
+- [x] `teammemory/answer.py`: `ask(question)` calls `cognee.recall` and returns answer lines plus citations (source, id, title, URL, people), all parsed from the text cognee returns. Nothing is read from local files at answer time.
+- [x] Answers are extractive (no LLM): the best-matching lines from the top 3 documents, weighted by word rarity, with "who" questions preferring lines that name a person.
+- [x] `tests/questions.json`: 10 questions with known answers ("who owns X", "what caused Y", "what's blocking Z").
+- [x] `python -m teammemory eval` scores each strategy (hit@1, hit@3, MRR, answer found).
+- [x] **Decision checkpoint (hackathon #4):** compared `hybrid` (cognee default), `graph`, `vector`, `lexical` and `fused`. **`fused` won with 100% hit@1** (cognee default: 70%). Default is now `fused`. Full record: [`docs/decisions/search-strategy.md`](docs/decisions/search-strategy.md).
+- [x] Fixed the Phase 1 ranking problems: the blocker and 502 questions now rank the right document first.
+- [x] Citations come from each document's `Source:` header line, since cognee reports `dataset_name` None when searching several datasets. Filtering by source is done on that line too.
 - [x] Removed `data/starter/` and forgot the `starter` dataset in cognee (its content is covered by the Brightcart sample data).
-- [ ] `ask(question)` wraps `cognee.recall` and returns the answer plus source citations (id, title, url).
-- [ ] A small test set of questions with known answers taken from the sample data ("who owns X", "what caused Y", "what's blocking Z").
-- [ ] **Decision checkpoint (hackathon #4):** compare the search types (graph completion vs. chunks) on that test set and pick a default. Do it in one Claude Code session, then commit and push with the results in the commit message.
 
 ### Phase 2b: Teach the memory (for the fresh-start requirement)
 - [ ] `POST /teach` (and a "Remember this" toggle in the chat) → `cognee.remember(note, dataset_name="team-notes")`, saved with the author and a timestamp.
