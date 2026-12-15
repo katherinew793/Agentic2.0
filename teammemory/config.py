@@ -21,3 +21,6 @@ os.environ.setdefault("CACHE_ROOT_DIRECTORY", str(STORE / "cache"))
 # Single-user local app for now: turn off cognee's multi-user access control,
 # so every dataset lives in one shared store that recall searches as a whole.
 os.environ.setdefault("ENABLE_BACKEND_ACCESS_CONTROL", "false")
+
+# Don't send cognee's usage telemetry off this machine.
+os.environ.setdefault("TELEMETRY_DISABLED", "1")

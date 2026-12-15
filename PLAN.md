@@ -18,7 +18,7 @@ _Status: draft, 2026-12-15. Open questions are listed at the end._
 |---|---|---|---|
 | 1 | Two small sources in Cognee | Small fake Discord, Confluence, Jira and Entire samples, each in its own dataset (more than the two required). | Planned |
 | 2 | Runtime recall | Each chat question calls `cognee.recall` live through `POST /ask`. Nothing is pre-computed. | Planned |
-| 3 | Memory across a fresh start | **New "teach" feature:** in the chat, the user says e.g. *"Raj has taken over checkout from Dana"*. The server saves it with `cognee.remember` into a `team-notes` dataset. **Demo:** restart the server, open a new chat, ask "who owns checkout?", and the answer is Raj, citing the note. Cognee storage moves to a project folder on disk (Phase 0). | Planned (added for the hackathon) |
+| 3 | Memory across a fresh start | `teach` saves a fact into cognee's `notes` dataset on disk. **Demo** (`scripts/demo_fresh_start.sh`): ask "Who is the tech lead for Checkout v2?" → Dana; teach "Raj Patel has taken over as tech lead"; ask again from a **new process** → the note comes first. Phase 3 repeats it with a server restart and a new chat. | Done (CLI) |
 | 4 | Built with Entire + one decision checkpoint | Entire is enabled; checkpoints are attached to each commit and uploaded to `origin` (`main` is pushed to GitHub, then `entire checkpoint push`). Decision checkpoints: **search strategy** (Phase 2 commit; see `docs/decisions/search-strategy.md`) and **running cognee without an LLM** (`01M9XT82PWDPGASYJP0NXGJ8RE`). Originally planned as **graph search vs. plain chunk/vector search for "who" questions** (Phase 2). Try both on the test set, record the results in that session, then commit the chosen default with the reason. | On track |
 | 5 | Load-bearing integration | Every answer comes from `cognee.recall`. There is no LLM fallback that answers without cognee, so with cognee removed the app has nothing to say. The teach → restart → recall demo depends on cognee's persistent memory. | Planned |
 
@@ -118,9 +118,14 @@ Writing a header like `Source: jira SUP-1093 | Assignee: Dana | Status: In Progr
 - [x] Removed `data/starter/` and forgot the `starter` dataset in cognee (its content is covered by the Brightcart sample data).
 
 ### Phase 2b: Teach the memory (for the fresh-start requirement)
-- [ ] `POST /teach` (and a "Remember this" toggle in the chat) → `cognee.remember(note, dataset_name="team-notes")`, saved with the author and a timestamp.
-- [ ] Newer notes win over older facts (check `list_conflicts`, and show the date in the answer).
-- [ ] Demo script: teach → stop the server → start it again → ask in a new chat → the answer uses the note.
+- [x] `teammemory/notes.py`: `teach(text, author)` → `cognee.remember(note, dataset_name="notes")`, saved with the author, a timestamp and the people it mentions. CLI: `teach "..." --author`, `notes`, `forget-note <id> | --all`.
+- [x] Newer notes win: in `fused` search, a note that is top 3 in at least two strategies moves to the front (newest first), and its text is the first answer line, dated. Unrelated questions are not affected.
+- [x] `eval` leaves notes out, so taught notes don't change the scorecard (still 100% hit@1 for `fused`).
+- [x] `ask` only searches datasets that exist (cognee raises `DatasetNotFoundError` for `notes` before anything is taught).
+- [x] cognee's usage telemetry is turned off (`TELEMETRY_DISABLED=1` in `teammemory/config.py`); it was posting to an outside server.
+- [x] `scripts/demo_fresh_start.sh`: ask → teach → ask again in a new process. Before: "Dana is tech lead". After: the note "Raj Patel has taken over as tech lead" comes first, with the older Dana sources below it.
+- [ ] Phase 3: `POST /teach` and a "Remember this" option in the chat page; demo restarts the server instead of the CLI.
+- [ ] Not done: cognee's `list_conflicts` (it needs an LLM to detect contradictions); ranking by date is used instead.
 
 ### Phase 3: Local web chat UI
 - [ ] FastAPI app: `POST /ask`, `POST /ingest`, `GET /sources`.

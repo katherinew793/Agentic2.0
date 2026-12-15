@@ -9,7 +9,7 @@
 import json
 import time
 
-from teammemory.answer import STRATEGIES, retrieve
+from teammemory.answer import DATA_SOURCES, STRATEGIES, retrieve
 from teammemory.config import PROJECT_ROOT
 
 QUESTIONS_FILE = PROJECT_ROOT / "tests" / "questions.json"
@@ -22,7 +22,7 @@ async def evaluate(strategies=ALL_STRATEGIES) -> dict:
     for name in strategies:
         rows, start = [], time.time()
         for item in questions:
-            docs = await retrieve(item["q"], name)
+            docs = await retrieve(item["q"], name, DATA_SOURCES)  # notes are left out: they change over time
             keys = [d.key for d in docs]
             rank = next((i + 1 for i, k in enumerate(keys) if k in item["expect"]), None)
             top3 = "\n".join(d.text for d in docs[:3]).lower()

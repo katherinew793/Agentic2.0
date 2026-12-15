@@ -17,7 +17,9 @@ from teammemory import config  # noqa: F401  (must come before cognee)
 import cognee
 from cognee import SearchType
 
-SOURCES = ["discord", "confluence", "jira", "entire"]
+DATA_SOURCES = ["discord", "confluence", "jira", "entire"]  # imported by `ingest`
+NOTES = "notes"  # taught directly; see notes.py
+SOURCES = [*DATA_SOURCES, NOTES]
 
 # How each strategy asks cognee. Chunk searches return one result per
 # passage; the completion types return one block of context (only_context,
@@ -96,11 +98,22 @@ def _rank(docs: list[Citation], sources: list[str]) -> list[Citation]:
     return ranked
 
 
+async def _existing(sources) -> list[str]:
+    """The chosen sources that exist as cognee datasets; recall fails on a missing one
+    (e.g. `notes` before anything has been taught). Checked on every call, because
+    `teach` can create the `notes` dataset while the app is running."""
+    names = {d.name for d in await cognee.datasets.list_datasets()}
+    return [s for s in sources if s in names]
+
+
 async def retrieve(question: str, strategy: str, sources=SOURCES, top_k: int = 10) -> list[Citation]:
     """Ranked documents for a question, using one strategy."""
     if strategy == "fused":
         return await _fused(question, sources, top_k)
-    results = await cognee.recall(question, datasets=list(sources), top_k=top_k, **STRATEGIES[strategy])
+    datasets = await _existing(sources)
+    if not datasets:
+        return []
+    results = await cognee.recall(question, datasets=datasets, top_k=top_k, **STRATEGIES[strategy])
     docs = []
     for r in results:
         docs += _documents_in(r.text)
@@ -108,13 +121,23 @@ async def retrieve(question: str, strategy: str, sources=SOURCES, top_k: int = 1
 
 
 async def _fused(question: str, sources, top_k: int, k: int = 60) -> list[Citation]:
-    """Reciprocal rank fusion of several strategies: documents that rank well in more of them come first."""
-    scores, by_key = {}, {}
+    """Reciprocal rank fusion of several strategies: documents that rank well in more of them come first.
+
+    Team notes are newer than the imported sources, so a note that is clearly
+    about the question (top 3 in at least two strategies) is moved to the front.
+    """
+    scores, by_key, top3_votes = {}, {}, {}
     for name in FUSED_FROM:
         for rank, doc in enumerate(await retrieve(question, name, sources, top_k)):
             scores[doc.key] = scores.get(doc.key, 0.0) + 1.0 / (k + rank + 1)
             by_key.setdefault(doc.key, doc)
-    return [by_key[key] for key in sorted(scores, key=scores.get, reverse=True)]
+            if rank < 3:
+                top3_votes[doc.key] = top3_votes.get(doc.key, 0) + 1
+    ranked = sorted(scores, key=scores.get, reverse=True)
+    notes = [key for key in ranked if by_key[key].source == NOTES and top3_votes.get(key, 0) >= 2]
+    notes.sort(key=lambda key: by_key[key].date, reverse=True)  # newest note first
+    ranked = notes + [key for key in ranked if key not in notes]
+    return [by_key[key] for key in ranked]
 
 
 def _stem(word: str) -> str:
@@ -193,7 +216,12 @@ def _best_lines(question: str, docs: list[Citation], max_lines: int = 3) -> list
 async def ask(question: str, strategy: str = DEFAULT_STRATEGY, sources=SOURCES, top_docs: int = 3) -> Answer:
     docs = await retrieve(question, strategy, sources)
     top = docs[:top_docs]
-    return Answer(question, strategy, _best_lines(question, top), docs[:5])
+    lines = _best_lines(question, top)
+    if top and top[0].source == NOTES:
+        # A note ranked first is the newest word on this: show what it says first.
+        note_line = top[0].text.partition("\n\n")[2].strip()
+        lines = [(note_line, top[0].key)] + [(t, k) for t, k in lines if k != top[0].key][:2]
+    return Answer(question, strategy, lines, docs[:5])
 
 
 def format_answer(answer: Answer) -> str:
@@ -205,7 +233,8 @@ def format_answer(answer: Answer) -> str:
     out += ["", "Sources:"]
     for i, c in enumerate(answer.citations, 1):
         who = f" — {', '.join(c.people)}" if c.people else ""
-        out.append(f"  [{i}] {c.source} · {c.title}{who}")
+        when = f" ({c.date[:10]})" if c.source == NOTES and c.date else ""
+        out.append(f"  [{i}] {c.source} · {c.title}{who}{when}")
         if c.url:
             out.append(f"      {c.url}")
     return "\n".join(out)
