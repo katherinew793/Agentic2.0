@@ -9,7 +9,7 @@ DATASET = "starter"
 
 
 async def load():
-    for path in sorted(pathlib.Path("data").glob("*")):
+    for path in sorted(pathlib.Path("data/starter").glob("*")):
         text = path.read_text()
         await cognee.remember(f"Source: {path.name}\n\n{text}", dataset_name=DATASET)
         print(f"Loaded {path.name}")

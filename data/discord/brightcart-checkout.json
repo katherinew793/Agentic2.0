@@ -1,0 +1,28 @@
+{
+  "_comment": "Fake data. Shape follows a DiscordChatExporter JSON export (one file per channel).",
+  "guild": {"id": "900000000000000001", "name": "Brightcart Eng"},
+  "channel": {"id": "910000000000000001", "type": "GuildTextChat", "category": "Projects", "name": "checkout-v2"},
+  "messages": [
+    {"id": "920000000000000101", "type": "Default", "timestamp": "2026-12-01T17:02:00+00:00",
+     "author": {"id": "1", "name": "leo.pm", "nickname": "Leo"},
+     "content": "Kickoff recap: Checkout v2 is the one-page checkout. Dana is tech lead, I'm PM. Target launch is Jan 20."},
+    {"id": "920000000000000102", "type": "Reply", "timestamp": "2026-12-01T17:05:00+00:00",
+     "author": {"id": "2", "name": "dana.codes", "nickname": "Dana"},
+     "reference": {"messageId": "920000000000000101"},
+     "content": "Confirmed. I'll own the frontend and API. @raj_p can you take payment retries for the new flow?"},
+    {"id": "920000000000000103", "type": "Reply", "timestamp": "2026-12-01T17:09:00+00:00",
+     "author": {"id": "3", "name": "raj_p", "nickname": "Raj"},
+     "reference": {"messageId": "920000000000000102"},
+     "content": "Yes, I'll take payment retries. Tracking it in CHK-14."},
+    {"id": "920000000000000104", "type": "Default", "timestamp": "2026-12-09T16:40:00+00:00",
+     "author": {"id": "2", "name": "dana.codes", "nickname": "Dana"},
+     "content": "Heads up: CHK-31 (launch to 100%) is blocked by PAY-15. EU cards need 3-D Secure before we can turn the new checkout on for everyone."},
+    {"id": "920000000000000105", "type": "Reply", "timestamp": "2026-12-09T16:52:00+00:00",
+     "author": {"id": "3", "name": "raj_p", "nickname": "Raj"},
+     "reference": {"messageId": "920000000000000104"},
+     "content": "I'm on PAY-15. 3-D Secure should be done by Jan 10, which still leaves time for the Jan 20 launch."},
+    {"id": "920000000000000106", "type": "Default", "timestamp": "2026-12-14T18:15:00+00:00",
+     "author": {"id": "1", "name": "leo.pm", "nickname": "Leo"},
+     "content": "Beta update: Checkout v2 is live for 10% of users. Conversion is up 4% so far. Keep the Jan 20 date."}
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "_comment": "Fake data. Shape follows a DiscordChatExporter JSON export (one file per channel).",
+  "guild": {"id": "900000000000000001", "name": "Brightcart Eng"},
+  "channel": {"id": "910000000000000002", "type": "GuildTextChat", "category": "Ops", "name": "incidents"},
+  "messages": [
+    {"id": "920000000000000201", "type": "Default", "timestamp": "2026-12-12T14:03:00+00:00",
+     "author": {"id": "4", "name": "mayac", "nickname": "Maya"},
+     "content": "Paging: checkout API is returning 502s. Opening INC-4821. I'm incident commander."},
+    {"id": "920000000000000202", "type": "Reply", "timestamp": "2026-12-12T14:11:00+00:00",
+     "author": {"id": "5", "name": "priya.support", "nickname": "Priya"},
+     "reference": {"messageId": "920000000000000201"},
+     "content": "Support is seeing failed card payments. Acme Corp filed SUP-1093, linking it to INC-4821."},
+    {"id": "920000000000000203", "type": "Default", "timestamp": "2026-12-12T14:29:00+00:00",
+     "author": {"id": "4", "name": "mayac", "nickname": "Maya"},
+     "content": "Found it: the TLS certificate on the payments-gateway load balancer expired. Rotating it now."},
+    {"id": "920000000000000204", "type": "Default", "timestamp": "2026-12-12T14:43:00+00:00",
+     "author": {"id": "4", "name": "mayac", "nickname": "Maya"},
+     "content": "Resolved after 40 minutes. Follow-up PAY-12: automate certificate renewal so this can't happen again. I'll own it."},
+    {"id": "920000000000000205", "type": "Reply", "timestamp": "2026-12-12T15:02:00+00:00",
+     "author": {"id": "3", "name": "raj_p", "nickname": "Raj"},
+     "reference": {"messageId": "920000000000000204"},
+     "content": "I'll add a retry with backoff on gateway errors (PAY-14) so a short outage doesn't fail the whole payment."}
+  ]
+}

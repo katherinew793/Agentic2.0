@@ -19,7 +19,7 @@ _Status: draft, 2026-12-15. Open questions are listed at the end._
 | 1 | Two small sources in Cognee | Small fake Discord, Confluence, Jira and Entire samples, each in its own dataset (more than the two required). | Planned |
 | 2 | Runtime recall | Each chat question calls `cognee.recall` live through `POST /ask`. Nothing is pre-computed. | Planned |
 | 3 | Memory across a fresh start | **New "teach" feature:** in the chat, the user says e.g. *"Raj has taken over checkout from Dana"*. The server saves it with `cognee.remember` into a `team-notes` dataset. **Demo:** restart the server, open a new chat, ask "who owns checkout?", and the answer is Raj, citing the note. Cognee storage moves to a project folder on disk (Phase 0). | Planned (added for the hackathon) |
-| 4 | Built with Entire + one decision checkpoint | Entire is enabled and syncs to `origin`. **Gaps today:** 0 checkpoints, and the "Enable Entire" commit is not pushed. Planned decision checkpoint: **graph search vs. plain chunk/vector search for "who" questions** (Phase 2). Try both on the test set, record the results in that session, then commit the chosen default with the reason. | On track: needs pushed checkpoints |
+| 4 | Built with Entire + one decision checkpoint | Entire is enabled; checkpoints are attached to each commit and uploaded to `origin` (`main` is pushed to GitHub, then `entire checkpoint push`). Candidate decision checkpoints: **running cognee without an LLM** (`01M9XT82PWDPGASYJP0NXGJ8RE`: Ollama llama3.2:3b timed out → local GLiNER2 extraction), or **graph search vs. plain chunk/vector search for "who" questions** (Phase 2). Try both on the test set, record the results in that session, then commit the chosen default with the reason. | On track |
 | 5 | Load-bearing integration | Every answer comes from `cognee.recall`. There is no LLM fallback that answers without cognee, so with cognee removed the app has nothing to say. The teach → restart → recall demo depends on cognee's persistent memory. | Planned |
 
 **Notes on #4**
@@ -94,17 +94,22 @@ Writing a header like `Source: jira SUP-1093 | Assignee: Dana | Status: In Progr
 ## Phases
 
 ### Phase 0: Clean up the foundations
-- [ ] Add `requirements.txt` (cognee, fastapi, uvicorn).
-- [ ] Move cognee's storage out of `.venv/site-packages/` into a project folder, e.g. `.cognee_data/` (gitignored). Today it lives inside the virtual environment, so recreating `.venv` would wipe the memory.
-- [ ] Decide on the cognee access-control setting for single-user local use (it is on by default).
+- [x] Add `requirements.txt` (cognee, fastapi, uvicorn).
+- [x] Move cognee's storage out of `.venv/site-packages/` into a project folder, e.g. `.cognee_data/` (gitignored). Today it lives inside the virtual environment, so recreating `.venv` would wipe the memory.
+- [x] Turn off cognee's multi-user access control for single-user local use (`teammemory/config.py`).
+- [x] Run cognee **without an LLM**: Ollama `llama3.2:3b` timed out (600s) on graph extraction; with no LLM set, cognee extracts entities with a local model (GLiNER2) in seconds. Answers are retrieved passages and entities, not written sentences.
 
 ### Phase 1: Ingest from files (sample data)
-- [ ] Generate fake data for a made-up team (about 6 people, 3 projects) whose sources cross-reference each other: a Discord export (channels → messages JSON, as produced by common Discord export tools), Confluence pages with comments (Markdown + front-matter), Jira issues with comments (REST API JSON shape), and Entire checkpoints (`checkpoint explain --json` shape).
-- [ ] `connectors/discord.py`, `connectors/confluence.py`, `connectors/jira.py`, `connectors/entire.py` → `Document`.
-- [ ] `ingest.py`: run the connectors, then `remember` into the dataset for each source. Re-running it must not create duplicates (skip a document whose id and timestamp haven't changed).
-- [ ] CLI: `python -m teammemory ingest [--source jira]`.
+- [x] Generate fake data for a made-up team (about 6 people, 3 projects) whose sources cross-reference each other: a Discord export (channels → messages JSON, as produced by common Discord export tools), Confluence pages with comments (Markdown + front-matter), Jira issues with comments (REST API JSON shape), and Entire checkpoints (`checkpoint explain --json` shape).
+- [x] `connectors/discord.py`, `connectors/confluence.py`, `connectors/jira.py`, `connectors/entire.py` → `Document`.
+- [x] `ingest.py`: run the connectors, then `remember` into the dataset for each source. Re-running skips unchanged documents (content hash in `.cognee_data/ingest_state.json`); a changed one is forgotten, then re-added.
+- [x] `data/people.json`: maps Discord / Jira / GitHub handles to one name, so every source names people the same way.
+- [x] Entire connector also has a live mode (`--entire-live`) that reads this repo's real checkpoints through the `entire` CLI.
+- [x] CLI: `python -m teammemory ingest [--source jira] [--entire-live] [--reset]` and `python -m teammemory ask "..."`.
 
 ### Phase 2: Ask questions
+- [ ] Found in Phase 1: the right passages are retrieved but not always first. For "What is blocking the Checkout v2 launch?", CHK-31 ("is blocked by PAY-15") ranks 3rd and the Discord message 4th. Fix the ranking as part of the search-type comparison.
+- [ ] Found in Phase 1: `recall(datasets=[...])` still returns the old `starter` dataset (`incident.md`), and results show `dataset_name` None. Check how dataset filtering works with access control off, then forget or reload `starter`.
 - [ ] `ask(question)` wraps `cognee.recall` and returns the answer plus source citations (id, title, url).
 - [ ] A small test set of questions with known answers taken from the sample data ("who owns X", "what caused Y", "what's blocking Z").
 - [ ] **Decision checkpoint (hackathon #4):** compare the search types (graph completion vs. chunks) on that test set and pick a default. Do it in one Claude Code session, then commit and push with the results in the commit message.

@@ -1,0 +1,11 @@
+{
+  "_comment": "Fake Brightcart team. Maps each person's handle in every source to one name.",
+  "people": [
+    {"name": "Dana Lee",    "role": "Tech lead, Checkout v2",          "discord": "dana.codes",    "jira": "dlee",     "github": "danalee"},
+    {"name": "Raj Patel",   "role": "Payments engineer",               "discord": "raj_p",         "jira": "rpatel",   "github": "rajpatel-dev"},
+    {"name": "Maya Chen",   "role": "Site reliability engineer",       "discord": "mayac",         "jira": "mchen",    "github": "mayachen"},
+    {"name": "Leo Garcia",  "role": "Product manager, Checkout",       "discord": "leo.pm",        "jira": "lgarcia",  "github": "leogarcia"},
+    {"name": "Priya Nair",  "role": "Customer support lead",           "discord": "priya.support", "jira": "pnair",    "github": "priyanair"},
+    {"name": "Sam Okafor",  "role": "Search engineer",                 "discord": "samo",          "jira": "sokafor",  "github": "samokafor"}
+  ]
+}

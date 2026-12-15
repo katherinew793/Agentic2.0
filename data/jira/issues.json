@@ -1,0 +1,109 @@
+{
+  "_comment": "Fake data. Shape follows the Jira Cloud REST API v2 search response (/rest/api/2/search).",
+  "issues": [
+    {"key": "CHK-14", "fields": {
+      "project": {"key": "CHK", "name": "Checkout v2"},
+      "summary": "Payment retries in the new checkout flow",
+      "status": {"name": "In Progress"},
+      "assignee": {"accountId": "rpatel", "displayName": "Raj Patel"},
+      "reporter": {"accountId": "dlee", "displayName": "Dana Lee"},
+      "labels": ["checkout-v2", "payments"],
+      "created": "2026-12-01T17:10:00.000+0000", "updated": "2026-12-11T12:00:00.000+0000",
+      "description": "Retry a failed card payment once before showing an error in the one-page checkout.",
+      "issuelinks": [],
+      "comment": {"comments": [
+        {"author": {"displayName": "Raj Patel"}, "created": "2026-12-11T12:00:00.000+0000", "body": "Reusing the backoff logic from PAY-14."}
+      ]}
+    }},
+    {"key": "CHK-31", "fields": {
+      "project": {"key": "CHK", "name": "Checkout v2"},
+      "summary": "Launch Checkout v2 to 100% of users",
+      "status": {"name": "Blocked"},
+      "assignee": {"accountId": "dlee", "displayName": "Dana Lee"},
+      "reporter": {"accountId": "lgarcia", "displayName": "Leo Garcia"},
+      "labels": ["checkout-v2", "launch"],
+      "created": "2026-12-02T09:00:00.000+0000", "updated": "2026-12-09T16:45:00.000+0000",
+      "description": "Turn the new checkout on for everyone. Target date: Jan 20.",
+      "issuelinks": [{"type": {"name": "Blocks", "inward": "is blocked by"}, "inwardIssue": {"key": "PAY-15"}}],
+      "comment": {"comments": [
+        {"author": {"displayName": "Dana Lee"}, "created": "2026-12-09T16:45:00.000+0000", "body": "Blocked until 3-D Secure (PAY-15) is done."}
+      ]}
+    }},
+    {"key": "PAY-12", "fields": {
+      "project": {"key": "PAY", "name": "Payments reliability"},
+      "summary": "Automate TLS certificate renewal on the payments gateway",
+      "status": {"name": "In Progress"},
+      "assignee": {"accountId": "mchen", "displayName": "Maya Chen"},
+      "reporter": {"accountId": "mchen", "displayName": "Maya Chen"},
+      "labels": ["incident-followup", "INC-4821"],
+      "created": "2026-12-12T15:00:00.000+0000", "updated": "2026-12-14T10:00:00.000+0000",
+      "description": "Follow-up from INC-4821. Renew certificates automatically instead of by hand.",
+      "issuelinks": [{"type": {"name": "Relates", "outward": "relates to"}, "outwardIssue": {"key": "SUP-1093"}}],
+      "comment": {"comments": []}
+    }},
+    {"key": "PAY-13", "fields": {
+      "project": {"key": "PAY", "name": "Payments reliability"},
+      "summary": "Alert 14 days before a certificate expires",
+      "status": {"name": "To Do"},
+      "assignee": {"accountId": "mchen", "displayName": "Maya Chen"},
+      "reporter": {"accountId": "mchen", "displayName": "Maya Chen"},
+      "labels": ["incident-followup", "INC-4821"],
+      "created": "2026-12-13T09:30:00.000+0000", "updated": "2026-12-13T09:30:00.000+0000",
+      "description": "Follow-up from INC-4821.",
+      "issuelinks": [],
+      "comment": {"comments": []}
+    }},
+    {"key": "PAY-14", "fields": {
+      "project": {"key": "PAY", "name": "Payments reliability"},
+      "summary": "Retry with backoff on payment gateway errors",
+      "status": {"name": "Done"},
+      "assignee": {"accountId": "rpatel", "displayName": "Raj Patel"},
+      "reporter": {"accountId": "rpatel", "displayName": "Raj Patel"},
+      "labels": ["incident-followup", "INC-4821"],
+      "created": "2026-12-12T15:05:00.000+0000", "updated": "2026-12-15T11:00:00.000+0000",
+      "description": "Follow-up from INC-4821. Retry gateway calls up to 3 times with exponential backoff.",
+      "issuelinks": [],
+      "comment": {"comments": [
+        {"author": {"displayName": "Raj Patel"}, "created": "2026-12-15T11:00:00.000+0000", "body": "Merged and deployed."}
+      ]}
+    }},
+    {"key": "PAY-15", "fields": {
+      "project": {"key": "PAY", "name": "Payments reliability"},
+      "summary": "Support 3-D Secure for EU cards",
+      "status": {"name": "In Progress"},
+      "assignee": {"accountId": "rpatel", "displayName": "Raj Patel"},
+      "reporter": {"accountId": "dlee", "displayName": "Dana Lee"},
+      "labels": ["checkout-v2", "payments", "eu"],
+      "created": "2026-12-09T16:40:00.000+0000", "updated": "2026-12-14T09:00:00.000+0000",
+      "description": "EU cards require 3-D Secure. Needed before Checkout v2 launches to 100%. Due Jan 10.",
+      "issuelinks": [{"type": {"name": "Blocks", "outward": "blocks"}, "outwardIssue": {"key": "CHK-31"}}],
+      "comment": {"comments": []}
+    }},
+    {"key": "SUP-1093", "fields": {
+      "project": {"key": "SUP", "name": "Customer support"},
+      "summary": "Acme Corp: failed card payments at checkout on Dec 12",
+      "status": {"name": "Waiting on engineering"},
+      "assignee": {"accountId": "pnair", "displayName": "Priya Nair"},
+      "reporter": {"accountId": "pnair", "displayName": "Priya Nair"},
+      "labels": ["customer", "acme-corp", "INC-4821"],
+      "created": "2026-12-12T14:10:00.000+0000", "updated": "2026-12-13T10:00:00.000+0000",
+      "description": "Customer Acme Corp reports failed card payments at checkout. Linked to incident INC-4821.",
+      "issuelinks": [{"type": {"name": "Relates", "inward": "relates to"}, "inwardIssue": {"key": "PAY-12"}}],
+      "comment": {"comments": [
+        {"author": {"displayName": "Priya Nair"}, "created": "2026-12-13T10:00:00.000+0000", "body": "Told Acme Corp the fix is in. Will close when PAY-12 ships."}
+      ]}
+    }},
+    {"key": "SRCH-7", "fields": {
+      "project": {"key": "SRCH", "name": "Search relevance"},
+      "summary": "Match today's typo tolerance in OpenSearch",
+      "status": {"name": "In Progress"},
+      "assignee": {"accountId": "sokafor", "displayName": "Sam Okafor"},
+      "reporter": {"accountId": "lgarcia", "displayName": "Leo Garcia"},
+      "labels": ["search"],
+      "created": "2026-11-29T10:00:00.000+0000", "updated": "2026-12-08T10:00:00.000+0000",
+      "description": "Typo tolerance must be at least as good as the current search before we switch.",
+      "issuelinks": [],
+      "comment": {"comments": []}
+    }}
+  ]
+}
