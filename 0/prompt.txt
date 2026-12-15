@@ -1,0 +1,17 @@
+it doesn't seem to actually answer my question. how are the questions being answered? also reroute the links to the sources on the same local host page. also do not make any other changes unless i specify
+
+---
+
+don't commit yet. can i use ollama just for the llm part to get real answers and not with cognee? just answer don't build
+
+---
+
+try building it
+
+---
+
+how does the entire section work
+
+---
+
+commit and push the ollama answers and link change
