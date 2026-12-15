@@ -1,0 +1,5 @@
+how do i try the demo? do i do it in command line?
+
+---
+
+built out phase 3. is it possible to bring out a ui that shows the sample data as well
