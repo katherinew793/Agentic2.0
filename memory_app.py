@@ -17,9 +17,12 @@ async def load():
 
 
 async def ask(question):
-    results = await cognee.recall(question)
-    for result in results:
-        print(result)
+    results = await cognee.recall(question, datasets=[DATASET])
+    for r in results:
+        text = r.text
+        if "Context:" in text:
+            text = text.split("Context:", 1)[1].strip("`\n ")
+        print(f"[{r.dataset_name}]\n{text}\n")
 
 
 if __name__ == "__main__":
