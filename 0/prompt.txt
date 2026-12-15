@@ -1,0 +1,31 @@
+can we make the sample data and names more simple and intuitive. use like a team planning an event as the example
+
+---
+
+<task-notification>
+<task-id>bqgnra4nc</task-id>
+<tool-use-id>toolu_018dynSbAscdqjn2DaMjQJUK</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-katherine-Desktop-agentic2-0/e62653d3-22cc-4128-912f-e46b7b46a396/tasks/bqgnra4nc.output</output-file>
+<status>completed</status>
+<summary>Background command "Count named people on pages, then swap the data in cognee" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>b8dzj13yf</task-id>
+<tool-use-id>toolu_01HfWAeLaXDQB96JvcBmfb4u</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-katherine-Desktop-agentic2-0/e62653d3-22cc-4128-912f-e46b7b46a396/tasks/b8dzj13yf.output</output-file>
+<status>completed</status>
+<summary>Background command "Fix the budget test answer and load the old data into a separate store" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>b65609w6y</task-id>
+<tool-use-id>toolu_01DqFL3WQ7QcvpYQ2xARLWA6</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-katherine-Desktop-agentic2-0/e62653d3-22cc-4128-912f-e46b7b46a396/tasks/b65609w6y.output</output-file>
+<status>completed</status>
+<summary>Background command "Load the old data into the throwaway store" completed (exit code 0)</summary>
+</task-notification>

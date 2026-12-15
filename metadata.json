@@ -1,0 +1,63 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01M9XY8YSBS6CEF6GR3WNHW3PS",
+  "strategy": "manual-commit",
+  "branch": "main",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "PLAN.md",
+    "README.md",
+    "data/confluence/checkout-v2-overview.md",
+    "data/confluence/day-of-schedule.md",
+    "data/confluence/inc-4821-postmortem.md",
+    "data/confluence/party-plan.md",
+    "data/confluence/search-engine-decision.md",
+    "data/confluence/venue-decision.md",
+    "data/discord/brightcart-checkout.json",
+    "data/discord/brightcart-incidents.json",
+    "data/discord/food.json",
+    "data/discord/party-planning.json",
+    "data/entire/checkpoints.json",
+    "data/jira/issues.json",
+    "data/people.json",
+    "docs/decisions/search-strategy.md",
+    "scripts/demo_fresh_start.sh",
+    "teammemory/answer.py",
+    "teammemory/connectors/confluence.py",
+    "teammemory/connectors/jira.py",
+    "teammemory/document.py",
+    "teammemory/notes.py",
+    "teammemory/static/index.html",
+    "tests/questions.json"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 80,
+    "cache_creation_tokens": 67655,
+    "cache_read_tokens": 11458174,
+    "output_tokens": 39978,
+    "api_call_count": 39
+  },
+  "redaction": {
+    "replacements": 52,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 52,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
