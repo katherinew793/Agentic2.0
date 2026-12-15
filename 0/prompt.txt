@@ -1,0 +1,26 @@
+is cognee and entire installed in this workspace
+
+---
+
+I want to build a tool that can help teams consolidate and remember information from past conversations and or pages like confluence and jira. for example, you can ask simpliy who is working on a certain project and such. create a .md to write out the plan. ask questions as we go to clarify the pojrect and how cognee and entire are involved
+
+---
+
+does it meet these requirements: 
+
+<pasted_content id="52f5">
+Every submission must meet all five to qualify for judging.
+Two small sources in Cognee: Load at least two distinct sources of information into Cognee, such as an incident note and a support ticket, or a design doc and a chat log. Keep them small and use sample data.
+Runtime recall: Your agent must call Cognee (recall/search, the SDK, the API server or the Cognee MCP server) while it runs. Answers pre-computed once and hard-coded into the app do not count.
+Memory across a fresh start: In your demo, start a fresh conversation (or restart the app) and show one answer or action that depends on what the agent learned earlier. Memory that only lives in the current context window does not count.
+Built with Entire, with one decision checkpoint: Get your repo onto Entire and run entire enable before your first coding-agent change; a template repo with an existing commit is fine. Push your checkpoints with your code. In your demo, pick one decision your team made, open its checkpoint, and show what you tried, what you learned, and how that changed the project.
+Load-bearing integration: Memory must be central to the product. If your app works the same with Cognee removed, it will be disqualified.
+</pasted_content id="52f5">
+
+---
+
+memory_app was starter code
+
+---
+
+yes. don't start phase 0 yet first push
