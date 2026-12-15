@@ -24,7 +24,7 @@ class Document:
 
         Facts go in a header of `Label: value` lines. With no LLM configured,
         cognee's local entity extractor and its passage search only see this
-        text, so ownership ("Assignee: Raj Patel") must be spelled out.
+        text, so ownership ("Assignee: Chloe Park") must be spelled out.
         """
         lines = [f"Source: {self.source} {self.id}", f"Title: {self.title}"]
         if self.url:

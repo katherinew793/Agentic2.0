@@ -6,7 +6,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 PY="${PYTHON:-.venv/bin/python}"
-Q="Who is the tech lead for Checkout v2?"
+Q="Who is in charge of food?"
 quiet() { "$PY" -m teammemory "$@" 2>/dev/null; }
 
 echo "== 0. Start clean: remove earlier demo notes"
@@ -16,7 +16,7 @@ echo; echo "== 1. Ask before teaching anything"
 quiet ask "$Q"
 
 echo; echo "== 2. Teach a new fact (saved into cognee's 'notes' dataset)"
-quiet teach "Raj Patel has taken over as tech lead for Checkout v2. Dana Lee moved to the Search relevance project." --author "Leo Garcia"
+quiet teach "Ben Lopez has taken over food and drinks from Chloe Park, who is out sick this week." --author "Emma Clark"
 
 echo; echo "== 3. Fresh start: a new process asks the same question"
 quiet ask "$Q"

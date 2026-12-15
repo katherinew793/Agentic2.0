@@ -7,7 +7,7 @@ from teammemory import people
 from teammemory.document import Document
 
 DEFAULT_PATH = "data/jira"
-BROWSE_URL = "https://brightcart.atlassian.net/browse/"
+BROWSE_URL = "https://jira.example.com/browse/"
 
 
 def _person(user: dict | None) -> str:

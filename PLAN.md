@@ -2,9 +2,9 @@
 
 A tool that brings together what a team knows from chat conversations, Confluence pages and Jira tickets, so anyone can ask a plain question like:
 
-- "Who is working on the checkout project?"
-- "Why did we roll back the payments deploy?"
-- "Which tickets are linked to INC-4821?"
+- "Who is in charge of food?"
+- "Why did we pick the Lakeview Room?"
+- "What is blocking the invitations?"
 
 and get an answer that names the people involved and links back to its sources.
 
@@ -18,7 +18,7 @@ _Status: draft, 2026-12-15. Open questions are listed at the end._
 |---|---|---|---|
 | 1 | Two small sources in Cognee | Small fake Discord, Confluence, Jira and Entire samples, each in its own dataset (more than the two required). | Planned |
 | 2 | Runtime recall | Each chat question calls `cognee.recall` live through `POST /ask`. Nothing is pre-computed. | Planned |
-| 3 | Memory across a fresh start | `teach` saves a fact into cognee's `notes` dataset on disk. **Demo** (`scripts/demo_fresh_start.sh`): ask "Who is the tech lead for Checkout v2?" → Dana; teach "Raj Patel has taken over as tech lead"; ask again from a **new process** → the note comes first. Phase 3 repeats it with a server restart and a new chat. | Done (CLI) |
+| 3 | Memory across a fresh start | `teach` saves a fact into cognee's `notes` dataset on disk. **Demo** (`scripts/demo_fresh_start.sh`): ask "Who is in charge of food?" → Chloe; teach "Ben Lopez has taken over food and drinks from Chloe Park"; ask again from a **new process** → the note comes first. Phase 3 repeats it with a server restart and a new chat. | Done (CLI and web) |
 | 4 | Built with Entire + one decision checkpoint | Entire is enabled; checkpoints are attached to each commit and uploaded to `origin` (`main` is pushed to GitHub, then `entire checkpoint push`). Decision checkpoints: **search strategy** (Phase 2 commit; see `docs/decisions/search-strategy.md`) and **running cognee without an LLM** (`01M9XT82PWDPGASYJP0NXGJ8RE`). Originally planned as **graph search vs. plain chunk/vector search for "who" questions** (Phase 2). Try both on the test set, record the results in that session, then commit the chosen default with the reason. | On track |
 | 5 | Load-bearing integration | Every answer comes from `cognee.recall`. There is no LLM fallback that answers without cognee, so with cognee removed the app has nothing to say. The teach → restart → recall demo depends on cognee's persistent memory. | Planned |
 
@@ -112,7 +112,7 @@ Writing a header like `Source: jira SUP-1093 | Assignee: Dana | Status: In Progr
 - [x] Answers are extractive (no LLM): the best-matching lines from the top 3 documents, weighted by word rarity, with "who" questions preferring lines that name a person.
 - [x] `tests/questions.json`: 10 questions with known answers ("who owns X", "what caused Y", "what's blocking Z").
 - [x] `python -m teammemory eval` scores each strategy (hit@1, hit@3, MRR, answer found).
-- [x] **Decision checkpoint (hackathon #4):** compared `hybrid` (cognee default), `graph`, `vector`, `lexical` and `fused`. **`fused` won with 100% hit@1** (cognee default: 70%). Default is now `fused`. Full record: [`docs/decisions/search-strategy.md`](docs/decisions/search-strategy.md).
+- [x] **Decision checkpoint (hackathon #4):** compared `hybrid` (cognee default), `graph`, `vector`, `lexical` and `fused`. **`fused` won with 100% hit@1** (cognee default: 70%). Default is now `fused`. **Revised** after the switch to holiday-party data: scored every combination on both data sets; `fused` is now vector + graph (90% hit@1 on both), lexical dropped. Full record: [`docs/decisions/search-strategy.md`](docs/decisions/search-strategy.md).
 - [x] Fixed the Phase 1 ranking problems: the blocker and 502 questions now rank the right document first.
 - [x] Citations come from each document's `Source:` header line, since cognee reports `dataset_name` None when searching several datasets. Filtering by source is done on that line too.
 - [x] Removed `data/starter/` and forgot the `starter` dataset in cognee (its content is covered by the Brightcart sample data).
@@ -123,7 +123,7 @@ Writing a header like `Source: jira SUP-1093 | Assignee: Dana | Status: In Progr
 - [x] `eval` leaves notes out, so taught notes don't change the scorecard (still 100% hit@1 for `fused`).
 - [x] `ask` only searches datasets that exist (cognee raises `DatasetNotFoundError` for `notes` before anything is taught).
 - [x] cognee's usage telemetry is turned off (`TELEMETRY_DISABLED=1` in `teammemory/config.py`); it was posting to an outside server.
-- [x] `scripts/demo_fresh_start.sh`: ask → teach → ask again in a new process. Before: "Dana is tech lead". After: the note "Raj Patel has taken over as tech lead" comes first, with the older Dana sources below it.
+- [x] `scripts/demo_fresh_start.sh`: ask → teach → ask again in a new process. Before: Chloe Park is in charge of food. After: the note "Ben Lopez has taken over food and drinks" comes first, with the older sources below it.
 - [ ] Phase 3: `POST /teach` and a "Remember this" option in the chat page; demo restarts the server instead of the CLI.
 - [ ] Not done: cognee's `list_conflicts` (it needs an LLM to detect contradictions); ranking by date is used instead.
 
@@ -138,6 +138,11 @@ Writing a header like `Source: jira SUP-1093 | Assignee: Dana | Status: In Progr
 - [x] Run it with `python -m teammemory serve` at `http://localhost:8000`.
 - [x] Restart demo tested: teach through the API → stop the server → start it again → ask → the note answers first.
 - [x] Fixed: forgetting one note (and re-ingesting a changed document) failed because cognee's `forget` needs a UUID, not a string.
+
+### Sample data: holiday party (replaces Brightcart)
+- [x] Replaced the e-commerce "Brightcart" sample data with a simpler story: a six-person team planning a holiday party on Friday, Dec 18 (Emma Clark lead; Ben Lopez venue; Chloe Park food; David Kim RSVP website; Grace Hall invitations and music; Omar Reed budget). Same four sources and file formats: Discord `#party-planning` and `#food`, three Confluence pages, Jira PARTY-1…8, five Entire checkpoints.
+- [x] New test questions (`tests/questions.json`), page wording, demo script and README.
+- [x] Confluence pages also list everyone named in their text as people (e.g. the day-of schedule table).
 
 ### Phase 4: Live connectors (later)
 - [ ] Discord bot (read message history in chosen channels).

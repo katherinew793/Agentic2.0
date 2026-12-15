@@ -1,0 +1,17 @@
+{
+  "_comment": "Fake data. Shape follows a DiscordChatExporter JSON export (one file per channel).",
+  "guild": {"id": "900000000000000001", "name": "Party Team"},
+  "channel": {"id": "910000000000000002", "type": "GuildTextChat", "category": "Holiday Party", "name": "food"},
+  "messages": [
+    {"id": "920000000000000201", "type": "Default", "timestamp": "2026-12-01T14:00:00+00:00",
+     "author": {"id": "3", "name": "chloe.cooks", "nickname": "Chloe"},
+     "content": "Bad news: Green Fork Catering canceled on us. I'm finding a new caterer (PARTY-3)."},
+    {"id": "920000000000000202", "type": "Reply", "timestamp": "2026-12-01T14:05:00+00:00",
+     "author": {"id": "6", "name": "omar.r", "nickname": "Omar"},
+     "reference": {"messageId": "920000000000000201"},
+     "content": "Please keep food under $2,500."},
+    {"id": "920000000000000203", "type": "Default", "timestamp": "2026-12-01T18:20:00+00:00",
+     "author": {"id": "3", "name": "chloe.cooks", "nickname": "Chloe"},
+     "content": "Fixed it: Mama Rosa's Kitchen will cater for $2,200, with vegetarian and gluten-free options. Booked!"}
+  ]
+}

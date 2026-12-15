@@ -1,107 +1,106 @@
 {
   "_comment": "Fake data. Shape follows the Jira Cloud REST API v2 search response (/rest/api/2/search).",
   "issues": [
-    {"key": "CHK-14", "fields": {
-      "project": {"key": "CHK", "name": "Checkout v2"},
-      "summary": "Payment retries in the new checkout flow",
-      "status": {"name": "In Progress"},
-      "assignee": {"accountId": "rpatel", "displayName": "Raj Patel"},
-      "reporter": {"accountId": "dlee", "displayName": "Dana Lee"},
-      "labels": ["checkout-v2", "payments"],
-      "created": "2026-12-01T17:10:00.000+0000", "updated": "2026-12-11T12:00:00.000+0000",
-      "description": "Retry a failed card payment once before showing an error in the one-page checkout.",
-      "issuelinks": [],
-      "comment": {"comments": [
-        {"author": {"displayName": "Raj Patel"}, "created": "2026-12-11T12:00:00.000+0000", "body": "Reusing the backoff logic from PAY-14."}
-      ]}
-    }},
-    {"key": "CHK-31", "fields": {
-      "project": {"key": "CHK", "name": "Checkout v2"},
-      "summary": "Launch Checkout v2 to 100% of users",
-      "status": {"name": "Blocked"},
-      "assignee": {"accountId": "dlee", "displayName": "Dana Lee"},
-      "reporter": {"accountId": "lgarcia", "displayName": "Leo Garcia"},
-      "labels": ["checkout-v2", "launch"],
-      "created": "2026-12-02T09:00:00.000+0000", "updated": "2026-12-09T16:45:00.000+0000",
-      "description": "Turn the new checkout on for everyone. Target date: Jan 20.",
-      "issuelinks": [{"type": {"name": "Blocks", "inward": "is blocked by"}, "inwardIssue": {"key": "PAY-15"}}],
-      "comment": {"comments": [
-        {"author": {"displayName": "Dana Lee"}, "created": "2026-12-09T16:45:00.000+0000", "body": "Blocked until 3-D Secure (PAY-15) is done."}
-      ]}
-    }},
-    {"key": "PAY-12", "fields": {
-      "project": {"key": "PAY", "name": "Payments reliability"},
-      "summary": "Automate TLS certificate renewal on the payments gateway",
-      "status": {"name": "In Progress"},
-      "assignee": {"accountId": "mchen", "displayName": "Maya Chen"},
-      "reporter": {"accountId": "mchen", "displayName": "Maya Chen"},
-      "labels": ["incident-followup", "INC-4821"],
-      "created": "2026-12-12T15:00:00.000+0000", "updated": "2026-12-14T10:00:00.000+0000",
-      "description": "Follow-up from INC-4821. Renew certificates automatically instead of by hand.",
-      "issuelinks": [{"type": {"name": "Relates", "outward": "relates to"}, "outwardIssue": {"key": "SUP-1093"}}],
-      "comment": {"comments": []}
-    }},
-    {"key": "PAY-13", "fields": {
-      "project": {"key": "PAY", "name": "Payments reliability"},
-      "summary": "Alert 14 days before a certificate expires",
-      "status": {"name": "To Do"},
-      "assignee": {"accountId": "mchen", "displayName": "Maya Chen"},
-      "reporter": {"accountId": "mchen", "displayName": "Maya Chen"},
-      "labels": ["incident-followup", "INC-4821"],
-      "created": "2026-12-13T09:30:00.000+0000", "updated": "2026-12-13T09:30:00.000+0000",
-      "description": "Follow-up from INC-4821.",
-      "issuelinks": [],
-      "comment": {"comments": []}
-    }},
-    {"key": "PAY-14", "fields": {
-      "project": {"key": "PAY", "name": "Payments reliability"},
-      "summary": "Retry with backoff on payment gateway errors",
+    {"key": "PARTY-1", "fields": {
+      "project": {"key": "PARTY", "name": "Holiday Party"},
+      "summary": "Book the venue",
       "status": {"name": "Done"},
-      "assignee": {"accountId": "rpatel", "displayName": "Raj Patel"},
-      "reporter": {"accountId": "rpatel", "displayName": "Raj Patel"},
-      "labels": ["incident-followup", "INC-4821"],
-      "created": "2026-12-12T15:05:00.000+0000", "updated": "2026-12-15T11:00:00.000+0000",
-      "description": "Follow-up from INC-4821. Retry gateway calls up to 3 times with exponential backoff.",
+      "assignee": {"accountId": "blopez", "displayName": "Ben Lopez"},
+      "reporter": {"accountId": "eclark", "displayName": "Emma Clark"},
+      "labels": ["venue"],
+      "created": "2026-11-02T17:15:00.000+0000", "updated": "2026-11-09T16:00:00.000+0000",
+      "description": "Book a room for 120 people on Friday Dec 18. Booked the Lakeview Room for $1,200.",
       "issuelinks": [],
-      "comment": {"comments": [
-        {"author": {"displayName": "Raj Patel"}, "created": "2026-12-15T11:00:00.000+0000", "body": "Merged and deployed."}
-      ]}
-    }},
-    {"key": "PAY-15", "fields": {
-      "project": {"key": "PAY", "name": "Payments reliability"},
-      "summary": "Support 3-D Secure for EU cards",
-      "status": {"name": "In Progress"},
-      "assignee": {"accountId": "rpatel", "displayName": "Raj Patel"},
-      "reporter": {"accountId": "dlee", "displayName": "Dana Lee"},
-      "labels": ["checkout-v2", "payments", "eu"],
-      "created": "2026-12-09T16:40:00.000+0000", "updated": "2026-12-14T09:00:00.000+0000",
-      "description": "EU cards require 3-D Secure. Needed before Checkout v2 launches to 100%. Due Jan 10.",
-      "issuelinks": [{"type": {"name": "Blocks", "outward": "blocks"}, "outwardIssue": {"key": "CHK-31"}}],
       "comment": {"comments": []}
     }},
-    {"key": "SUP-1093", "fields": {
-      "project": {"key": "SUP", "name": "Customer support"},
-      "summary": "Acme Corp: failed card payments at checkout on Dec 12",
-      "status": {"name": "Waiting on engineering"},
-      "assignee": {"accountId": "pnair", "displayName": "Priya Nair"},
-      "reporter": {"accountId": "pnair", "displayName": "Priya Nair"},
-      "labels": ["customer", "acme-corp", "INC-4821"],
-      "created": "2026-12-12T14:10:00.000+0000", "updated": "2026-12-13T10:00:00.000+0000",
-      "description": "Customer Acme Corp reports failed card payments at checkout. Linked to incident INC-4821.",
-      "issuelinks": [{"type": {"name": "Relates", "inward": "relates to"}, "inwardIssue": {"key": "PAY-12"}}],
+    {"key": "PARTY-2", "fields": {
+      "project": {"key": "PARTY", "name": "Holiday Party"},
+      "summary": "Set the budget",
+      "status": {"name": "Done"},
+      "assignee": {"accountId": "oreed", "displayName": "Omar Reed"},
+      "reporter": {"accountId": "eclark", "displayName": "Emma Clark"},
+      "labels": ["budget"],
+      "created": "2026-11-02T17:15:00.000+0000", "updated": "2026-11-05T10:00:00.000+0000",
+      "description": "Total budget is $6,000: venue $1,200, food $2,500, DJ $600, decorations $500, the rest kept as a buffer.",
+      "issuelinks": [],
+      "comment": {"comments": []}
+    }},
+    {"key": "PARTY-3", "fields": {
+      "project": {"key": "PARTY", "name": "Holiday Party"},
+      "summary": "Book a caterer",
+      "status": {"name": "Done"},
+      "assignee": {"accountId": "cpark", "displayName": "Chloe Park"},
+      "reporter": {"accountId": "eclark", "displayName": "Emma Clark"},
+      "labels": ["food"],
+      "created": "2026-11-02T17:15:00.000+0000", "updated": "2026-12-01T18:30:00.000+0000",
+      "description": "Dinner for 120 people, with vegetarian and gluten-free options.",
+      "issuelinks": [],
       "comment": {"comments": [
-        {"author": {"displayName": "Priya Nair"}, "created": "2026-12-13T10:00:00.000+0000", "body": "Told Acme Corp the fix is in. Will close when PAY-12 ships."}
+        {"author": {"displayName": "Chloe Park"}, "created": "2026-12-01T14:00:00.000+0000", "body": "Green Fork Catering canceled. Looking for a new caterer."},
+        {"author": {"displayName": "Chloe Park"}, "created": "2026-12-01T18:30:00.000+0000", "body": "Booked Mama Rosa's Kitchen for $2,200."}
       ]}
     }},
-    {"key": "SRCH-7", "fields": {
-      "project": {"key": "SRCH", "name": "Search relevance"},
-      "summary": "Match today's typo tolerance in OpenSearch",
+    {"key": "PARTY-4", "fields": {
+      "project": {"key": "PARTY", "name": "Holiday Party"},
+      "summary": "Decorations and coat check",
+      "status": {"name": "To Do"},
+      "assignee": {"accountId": "blopez", "displayName": "Ben Lopez"},
+      "reporter": {"accountId": "eclark", "displayName": "Emma Clark"},
+      "labels": ["venue"],
+      "created": "2026-11-10T09:00:00.000+0000", "updated": "2026-11-10T09:00:00.000+0000",
+      "description": "Buy decorations (budget $500) and set up a coat check by the door.",
+      "issuelinks": [],
+      "comment": {"comments": []}
+    }},
+    {"key": "PARTY-5", "fields": {
+      "project": {"key": "PARTY", "name": "Holiday Party"},
+      "summary": "Build the RSVP form",
       "status": {"name": "In Progress"},
-      "assignee": {"accountId": "sokafor", "displayName": "Sam Okafor"},
-      "reporter": {"accountId": "lgarcia", "displayName": "Leo Garcia"},
-      "labels": ["search"],
-      "created": "2026-11-29T10:00:00.000+0000", "updated": "2026-12-08T10:00:00.000+0000",
-      "description": "Typo tolerance must be at least as good as the current search before we switch.",
+      "assignee": {"accountId": "dkim", "displayName": "David Kim"},
+      "reporter": {"accountId": "eclark", "displayName": "Emma Clark"},
+      "labels": ["website"],
+      "created": "2026-11-03T09:00:00.000+0000", "updated": "2026-12-11T15:00:00.000+0000",
+      "description": "A page on the party website where guests say if they are coming. Goes live Dec 16.",
+      "issuelinks": [{"type": {"name": "Blocks", "outward": "blocks"}, "outwardIssue": {"key": "PARTY-6"}}],
+      "comment": {"comments": [
+        {"author": {"displayName": "David Kim"}, "created": "2026-12-11T15:00:00.000+0000", "body": "Form works. Added the dietary needs question (PARTY-8)."}
+      ]}
+    }},
+    {"key": "PARTY-6", "fields": {
+      "project": {"key": "PARTY", "name": "Holiday Party"},
+      "summary": "Send the invitations",
+      "status": {"name": "Blocked"},
+      "assignee": {"accountId": "ghall", "displayName": "Grace Hall"},
+      "reporter": {"accountId": "eclark", "displayName": "Emma Clark"},
+      "labels": ["invitations"],
+      "created": "2026-11-03T09:00:00.000+0000", "updated": "2026-12-08T15:30:00.000+0000",
+      "description": "Email the invitation to everyone, with a link to the RSVP form.",
+      "issuelinks": [{"type": {"name": "Blocks", "inward": "is blocked by"}, "inwardIssue": {"key": "PARTY-5"}}],
+      "comment": {"comments": [
+        {"author": {"displayName": "Grace Hall"}, "created": "2026-12-08T15:30:00.000+0000", "body": "Blocked until the RSVP form (PARTY-5) is live."}
+      ]}
+    }},
+    {"key": "PARTY-7", "fields": {
+      "project": {"key": "PARTY", "name": "Holiday Party"},
+      "summary": "Book a DJ",
+      "status": {"name": "Done"},
+      "assignee": {"accountId": "ghall", "displayName": "Grace Hall"},
+      "reporter": {"accountId": "eclark", "displayName": "Emma Clark"},
+      "labels": ["music"],
+      "created": "2026-11-03T09:00:00.000+0000", "updated": "2026-12-09T11:00:00.000+0000",
+      "description": "DJ from 8:30 to 10:00 pm. Booked DJ Nova for $600.",
+      "issuelinks": [],
+      "comment": {"comments": []}
+    }},
+    {"key": "PARTY-8", "fields": {
+      "project": {"key": "PARTY", "name": "Holiday Party"},
+      "summary": "Ask guests about dietary needs",
+      "status": {"name": "In Progress"},
+      "assignee": {"accountId": "dkim", "displayName": "David Kim"},
+      "reporter": {"accountId": "cpark", "displayName": "Chloe Park"},
+      "labels": ["food", "website"],
+      "created": "2026-12-02T10:00:00.000+0000", "updated": "2026-12-11T15:00:00.000+0000",
+      "description": "Add a question to the RSVP form so Chloe knows how many vegetarian and gluten-free meals to order.",
       "issuelinks": [],
       "comment": {"comments": []}
     }}

@@ -1,0 +1,28 @@
+{
+  "_comment": "Fake data. Shape follows a DiscordChatExporter JSON export (one file per channel).",
+  "guild": {"id": "900000000000000001", "name": "Party Team"},
+  "channel": {"id": "910000000000000001", "type": "GuildTextChat", "category": "Holiday Party", "name": "party-planning"},
+  "messages": [
+    {"id": "920000000000000101", "type": "Default", "timestamp": "2026-11-02T17:00:00+00:00",
+     "author": {"id": "1", "name": "emma.c", "nickname": "Emma"},
+     "content": "Kickoff! The holiday party is Friday Dec 18, 6-10pm. I'm leading. Ben: venue. Chloe: food. David: RSVP website. Grace: invitations and music. Omar: budget."},
+    {"id": "920000000000000102", "type": "Reply", "timestamp": "2026-11-02T17:06:00+00:00",
+     "author": {"id": "6", "name": "omar.r", "nickname": "Omar"},
+     "reference": {"messageId": "920000000000000101"},
+     "content": "Our total budget is $6,000."},
+    {"id": "920000000000000103", "type": "Reply", "timestamp": "2026-11-02T17:10:00+00:00",
+     "author": {"id": "2", "name": "ben_l", "nickname": "Ben"},
+     "reference": {"messageId": "920000000000000101"},
+     "content": "On it. Two venues on the shortlist: the Lakeview Room and the Rooftop Lounge."},
+    {"id": "920000000000000104", "type": "Default", "timestamp": "2026-11-09T16:00:00+00:00",
+     "author": {"id": "2", "name": "ben_l", "nickname": "Ben"},
+     "content": "Booked the Lakeview Room! $1,200 and it fits 120 people. The Rooftop Lounge was $3,000. Details are on the venue decision page."},
+    {"id": "920000000000000105", "type": "Default", "timestamp": "2026-12-08T15:30:00+00:00",
+     "author": {"id": "5", "name": "grace.h", "nickname": "Grace"},
+     "content": "Invitations are blocked: I can't send them (PARTY-6) until the RSVP form is live (PARTY-5). @davidk when will it be ready?"},
+    {"id": "920000000000000106", "type": "Reply", "timestamp": "2026-12-08T15:42:00+00:00",
+     "author": {"id": "4", "name": "davidk", "nickname": "David"},
+     "reference": {"messageId": "920000000000000105"},
+     "content": "The RSVP form goes live Dec 16. It will also ask about dietary needs, for Chloe."}
+  ]
+}

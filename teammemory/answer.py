@@ -30,7 +30,10 @@ STRATEGIES = {
     "vector": dict(query_type=SearchType.CHUNKS),
     "lexical": dict(query_type=SearchType.CHUNKS_LEXICAL),
 }
-FUSED_FROM = ("vector", "lexical", "graph")
+# Lexical (keyword) search was dropped from the fusion after the second
+# comparison: it ranks badly when a question word appears in almost every
+# document ("party"). See docs/decisions/search-strategy.md, "Revisited".
+FUSED_FROM = ("vector", "graph")
 DEFAULT_STRATEGY = "fused"  # see docs/decisions/search-strategy.md
 
 HEADER = re.compile(r"^Source: (\w+) (\S+)$", re.MULTILINE)
@@ -156,19 +159,38 @@ def _terms(text: str) -> set[str]:
     for w in re.findall(r"[a-z0-9][a-z0-9\-]*", text.lower()):
         words.append(w)
         if "-" in w and not TICKET.match(w):
-            words += w.split("-")  # "checkout-v2" also counts as "checkout" and "v2"
+            words += w.split("-")  # "party-planning" also counts as "party" and "planning"
     return {_stem(w) for w in words if w not in STOPWORDS and len(w) > 1}
 
 
 # Header lines that state a fact worth showing as an answer line.
 FACT_LINE = re.compile(r"^(Assignee|Reporter|Status|Links|Author|Page author|Project|Channel): ")
 
+# "Who is in charge of food?" asks for an owner, but the line that answers it
+# ("Chloe Park is assigned to PARTY-3 (Book a caterer)") may not repeat the topic word.
+OWNERSHIP_WORDS = {"charge", "own", "owner", "lead", "responsible", "handl", "runn", "assign"}
+OWNERSHIP_LINE = re.compile(r"is assigned to|^Assignee: |\bowner\b|\bleads?\b|\bleading\b|in charge|\bowns?\b",
+                            re.IGNORECASE)
+
+
+def _clean(line: str) -> str:
+    """Plain text for an answer line: no Markdown bold/italics, and table rows as "a · b"."""
+    line = line.strip()
+    if line.startswith("|"):
+        cells = [c.strip() for c in line.strip("|").split("|")]
+        if all(set(c) <= set("-: ") for c in cells):
+            return ""  # the |---|---| separator row
+        line = " · ".join(c for c in cells if c)
+    line = re.sub(r"\*\*(.+?)\*\*", r"\1", line).replace("**", "")
+    line = re.sub(r"(^|\W)_(.+?)_(?=\W|$)", r"\1\2", line)
+    return line.strip(" -*#")
+
 
 def _best_lines(question: str, docs: list[Citation], max_lines: int = 3) -> list[tuple[str, str]]:
     """The lines from the top documents that best match the question.
 
     Each question word counts by how rare it is among the candidate lines
-    (IDF), so a word like "blocking" outweighs "Checkout v2", which appears
+    (IDF), so a word like "blocking" outweighs "party", which appears
     almost everywhere. Lines from higher-ranked documents get a small bonus.
     """
     q = _terms(question)
@@ -176,8 +198,12 @@ def _best_lines(question: str, docs: list[Citation], max_lines: int = 3) -> list
     for rank, doc in enumerate(docs):
         header, _, body = doc.text.partition("\n\n")
         facts = [line for line in header.splitlines() if FACT_LINE.match(line)]
-        for line in facts + body.splitlines():
-            line = line.strip(" -*#")
+        body_lines = body.splitlines()
+        # Drop Markdown table header rows (the row just above a |---| separator).
+        body_lines = [l for i, l in enumerate(body_lines)
+                      if not (i + 1 < len(body_lines) and re.match(r"^\|?\s*:?-{3}", body_lines[i + 1]))]
+        for line in facts + body_lines:
+            line = _clean(line)
             if len(line) >= 12 and line != doc.title:
                 lines.append((rank, line, doc.key, _terms(line)))
     if not lines:
@@ -186,19 +212,32 @@ def _best_lines(question: str, docs: list[Citation], max_lines: int = 3) -> list
     n = len(lines)
     idf = {t: math.log(1 + n / (1 + sum(t in terms for *_, terms in lines))) for t in q}
     # Words found in every top document name the topic, not what is being
-    # asked about it: "Checkout v2" in "What is blocking the Checkout v2 launch?".
+    # asked about it: "party" in "What is blocking the party invitations?".
     doc_terms = [_terms(d.text) for d in docs]
     for t in q:
         if len(docs) > 1 and all(t in terms for terms in doc_terms):
             idf[t] *= 0.25
-    people = {name for d in docs for name in d.people}
+    # How central each person is to the top documents: a higher-ranked
+    # document counts more. For "who" questions, lines naming the most
+    # central person are preferred.
+    centrality = {}
+    for rank, d in enumerate(docs):
+        for name in d.people:
+            centrality[name] = centrality.get(name, 0.0) + 1.0 / (rank + 1)
+    top_centrality = max(centrality.values(), default=1.0)
+    people = set(centrality)
     asks_who = question.strip().lower().startswith(("who", "whose"))
+    asks_owner = asks_who and bool(q & OWNERSHIP_WORDS)
+    owner_bonus = max(idf.values(), default=0.0)
 
     scored = []
     for rank, line, key, terms in lines:
         score = sum(idf[t] for t in q & terms)
-        if score and asks_who and any(name in line for name in people):
-            score *= 1.5
+        named = [name for name in people if name in line]
+        if asks_owner and named and OWNERSHIP_LINE.search(line):
+            score += owner_bonus
+        if score and asks_who and named:
+            score *= 1 + max(centrality[n] for n in named) / top_centrality
         if score:
             scored.append((score * (1 - 0.1 * rank), line, key))
     scored.sort(key=lambda c: c[0], reverse=True)

@@ -1,4 +1,4 @@
-"""Team notes: facts people tell Team Memory directly ("Raj has taken over Checkout v2").
+"""Team notes: facts people tell Team Memory directly ("Ben has taken over food from Chloe").
 
 Notes are saved into cognee's `notes` dataset with `cognee.remember`, so they
 live on disk and survive a restart. They are newer than the imported sources,

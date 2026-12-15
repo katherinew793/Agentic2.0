@@ -149,7 +149,7 @@
 </head>
 <body>
 <header>
-  <h1>Team Memory <span>· Brightcart</span></h1>
+  <h1>Team Memory <span>· Holiday Party team</span></h1>
   <nav role="tablist">
     <button role="tab" id="tab-chat" aria-selected="true" aria-controls="chat">Ask</button>
     <button role="tab" id="tab-data" aria-selected="false" aria-controls="data">Sample data</button>
@@ -174,7 +174,7 @@
           <button type="button" id="mode-ask" aria-pressed="true">Ask</button>
           <button type="button" id="mode-teach" class="teach" aria-pressed="false">Remember this</button>
         </div>
-        <textarea id="input" rows="1" placeholder="Ask a question, e.g. Who owns automating certificate renewal?" aria-label="Message"></textarea>
+        <textarea id="input" rows="1" placeholder="Ask a question, e.g. Who is in charge of food?" aria-label="Message"></textarea>
         <button id="send" type="submit">Ask</button>
       </div>
       <div class="composer-opts" id="opts-ask">
@@ -191,7 +191,7 @@
         </label>
       </div>
       <div class="composer-opts" id="opts-teach" hidden>
-        <label>From <input id="author" value="Leo Garcia" aria-label="Your name"></label>
+        <label>From <input id="author" value="Emma Clark" aria-label="Your name"></label>
         <span>Saved into cognee's <b>notes</b> memory. It's used in answers from now on, even after a restart.</span>
       </div>
     </form>
@@ -212,11 +212,11 @@
 const SOURCES = ["discord", "confluence", "jira", "entire", "notes"];
 const LABELS = { discord: "Discord", confluence: "Confluence", jira: "Jira", entire: "Entire", notes: "Team notes" };
 const SUGGESTIONS = [
-  "Who is working on Checkout v2?",
-  "What is blocking the Checkout v2 launch?",
-  "Who has been changing the payments retry code?",
-  "What caused the checkout 502 errors?",
-  "Why did we choose OpenSearch over Algolia?",
+  "Who is in charge of food?",
+  "What is blocking the invitations?",
+  "Why did we pick the Lakeview Room?",
+  "What happened with the caterer?",
+  "Who is building the RSVP form?",
 ];
 
 const $ = (sel) => document.querySelector(sel);
@@ -261,8 +261,8 @@ function setMode(m) {
   $("#opts-teach").hidden = m !== "teach";
   $("#send").textContent = m === "ask" ? "Ask" : "Remember";
   $("#input").placeholder = m === "ask"
-    ? "Ask a question, e.g. Who owns automating certificate renewal?"
-    : "Tell it a fact, e.g. Raj Patel has taken over as tech lead for Checkout v2.";
+    ? "Ask a question, e.g. Who is in charge of food?"
+    : "Tell it a fact, e.g. Ben Lopez has taken over food from Chloe Park.";
   $("#input").focus();
 }
 $("#mode-ask").onclick = () => setMode("ask");

@@ -36,7 +36,7 @@ def load(path: Path) -> list[Document]:
             title=meta.get("title", file.stem),
             body=body,
             url=meta.get("url", ""),
-            people=people.unique([author, *commenters]),
+            people=people.unique([author, *commenters, *people.mentioned_in(body)]),
             timestamp=meta.get("last_updated", ""),
             metadata={
                 "Space": meta.get("space", ""),
