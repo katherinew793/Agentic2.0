@@ -6,6 +6,7 @@ so answers put a relevant note first (see answer.py).
 """
 
 from datetime import datetime, timezone
+from uuid import UUID
 
 from teammemory import config  # noqa: F401  (must come before cognee)
 from teammemory import people
@@ -57,7 +58,7 @@ async def forget_note(note_id: str | None = None) -> int:
         await cognee.forget(dataset=DATASET)
     for key in keys:
         if note_id is not None and state[key].get("data_id"):
-            await cognee.forget(data_id=state[key]["data_id"], dataset=DATASET)
+            await cognee.forget(data_id=UUID(state[key]["data_id"]), dataset=DATASET)
         del state[key]
     _save_state(state)
     return len(keys)

@@ -128,9 +128,16 @@ Writing a header like `Source: jira SUP-1093 | Assignee: Dana | Status: In Progr
 - [ ] Not done: cognee's `list_conflicts` (it needs an LLM to detect contradictions); ranking by date is used instead.
 
 ### Phase 3: Local web chat UI
-- [ ] FastAPI app: `POST /ask`, `POST /ingest`, `GET /sources`.
-- [ ] One plain HTML/JS page: question box, answer, clickable source chips, a filter for which sources to search.
-- [ ] Run it with `python -m teammemory serve` at `http://localhost:8000`.
+- [x] FastAPI app (`teammemory/server.py`): `POST /api/ask`, `POST /api/teach`, `GET/DELETE /api/notes`, `GET /api/sources`, `GET /api/file`, `POST /api/ingest`.
+- [x] One plain HTML/JS page (`teammemory/static/index.html`), no build step:
+  - **Ask** tab: question box, suggested questions, answer lines with numbered citations, source list (badge, people, date, link), source filter and strategy picker.
+  - **Remember this** mode in the same box saves a team note through `/api/teach`.
+  - **Sample data** tab: browse every Discord chat, Confluence page, Jira ticket, Entire checkpoint and team note, plus the people list. Shows which documents are in cognee's memory, the original file for each, and buttons to load changes and forget notes.
+  - Clicking a citation opens that document in the Sample data tab.
+  - Links: `#ask=<question>`, `#doc=jira:CHK-31`, `#data`, `#people`.
+- [x] Run it with `python -m teammemory serve` at `http://localhost:8000`.
+- [x] Restart demo tested: teach through the API → stop the server → start it again → ask → the note answers first.
+- [x] Fixed: forgetting one note (and re-ingesting a changed document) failed because cognee's `forget` needs a UUID, not a string.
 
 ### Phase 4: Live connectors (later)
 - [ ] Discord bot (read message history in chosen channels).

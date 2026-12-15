@@ -1,4 +1,4 @@
-"""Command line: python -m teammemory ingest | ask "question" | teach "note" | notes | forget-note | eval."""
+"""Command line: python -m teammemory serve | ingest | ask "question" | teach "note" | notes | forget-note | eval."""
 
 import argparse
 import asyncio
@@ -15,6 +15,10 @@ ASK_SOURCES = [*CONNECTORS, "notes"]
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="python -m teammemory")
     sub = parser.add_subparsers(dest="command", required=True)
+
+    p_serve = sub.add_parser("serve", help="Start the web app at http://localhost:8000")
+    p_serve.add_argument("--port", type=int, default=8000)
+    p_serve.add_argument("--host", default="127.0.0.1", help="Default: this computer only")
 
     p_ingest = sub.add_parser("ingest", help="Load sources into cognee")
     p_ingest.add_argument("--source", choices=list(CONNECTORS), action="append",
@@ -49,7 +53,11 @@ def main(argv=None) -> int:
 
     args = parser.parse_args(argv)
 
-    if args.command == "ingest":
+    if args.command == "serve":
+        from teammemory.server import run
+        print(f"Team Memory is running at http://localhost:{args.port}  (Ctrl+C to stop)")
+        run(args.host, args.port)
+    elif args.command == "ingest":
         from teammemory.ingest import ingest
         counts = asyncio.run(ingest(args.source or list(CONNECTORS), args.entire_live, args.reset))
         print(f"Done: {counts['added']} added, {counts['updated']} updated, {counts['unchanged']} unchanged.")

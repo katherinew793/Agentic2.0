@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team Memory</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #fff; --ink: #1d2330; --muted: #5d6778; --line: #e3e6ec;
+    --accent: #3b5bdb; --accent-soft: #eef2ff;
+    --discord: #5865f2; --confluence: #1868db; --jira: #0b7a75; --entire: #c2570c; --notes: #2b8a3e;
+    --radius: 10px; --shadow: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #12151b; --panel: #1a1e26; --ink: #e6e9ef; --muted: #9aa3b2; --line: #2a303b;
+            --accent: #7c95ff; --accent-soft: #232a40; --shadow: none; }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body { margin: 0; font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+         background: var(--bg); color: var(--ink); display: flex; flex-direction: column; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  a { color: var(--accent); }
+
+  header { display: flex; align-items: center; gap: 24px; padding: 0 20px; height: 56px;
+           background: var(--panel); border-bottom: 1px solid var(--line); flex: none; }
+  header h1 { font-size: 17px; margin: 0; letter-spacing: -.01em; }
+  header h1 span { color: var(--muted); font-weight: 400; }
+  nav { display: flex; gap: 4px; }
+  nav button { border: 0; background: none; padding: 8px 14px; border-radius: 8px; cursor: pointer; color: var(--muted); }
+  nav button[aria-selected="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  header .hint { margin-left: auto; font-size: 13px; color: var(--muted); }
+
+  main { flex: 1; min-height: 0; display: flex; }
+  .view { flex: 1; min-width: 0; min-height: 0; }
+
+  /* ---------- Chat ---------- */
+  #chat { display: flex; flex-direction: column; max-width: 900px; margin: 0 auto; width: 100%; }
+  #thread { flex: 1; overflow-y: auto; padding: 24px 20px 12px; display: flex; flex-direction: column; gap: 16px; }
+  .empty { text-align: center; color: var(--muted); margin: auto 0; }
+  .empty h2 { color: var(--ink); font-size: 22px; margin: 0 0 6px; }
+  .suggestions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 18px; }
+  .chip { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 6px 12px;
+          cursor: pointer; font-size: 14px; }
+  .chip:hover { border-color: var(--accent); color: var(--accent); }
+
+  .msg-user { align-self: flex-end; background: var(--accent); color: #fff; padding: 10px 14px;
+              border-radius: 14px 14px 4px 14px; max-width: 75%; white-space: pre-wrap; }
+  .msg-user.teach { background: var(--notes); }
+  .msg-user .tag { display: block; font-size: 12px; opacity: .85; margin-bottom: 2px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+          box-shadow: var(--shadow); padding: 14px 16px; }
+  .answer ul { margin: 0; padding-left: 20px; }
+  .answer li { margin: 4px 0; }
+  .answer li.from-note { list-style: none; margin-left: -20px; padding: 8px 10px; border-radius: 8px;
+                         background: color-mix(in srgb, var(--notes) 12%, transparent); }
+  .cite { display: inline-block; min-width: 20px; padding: 0 5px; margin-left: 4px; border-radius: 6px;
+          background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 600;
+          text-align: center; cursor: pointer; border: 0; }
+  .sources { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 6px; }
+  .sources h3, .meta-label { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 0 0 2px; }
+  .src { display: flex; gap: 10px; align-items: baseline; font-size: 14px; }
+  .src .n { color: var(--muted); width: 22px; flex: none; }
+  .src button.title { border: 0; background: none; padding: 0; cursor: pointer; text-align: left; color: var(--ink); font-weight: 500; }
+  .src button.title:hover { color: var(--accent); text-decoration: underline; }
+  .src .who { color: var(--muted); }
+  .badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px;
+           color: #fff; text-transform: lowercase; flex: none; }
+  .badge.discord { background: var(--discord); } .badge.confluence { background: var(--confluence); }
+  .badge.jira { background: var(--jira); } .badge.entire { background: var(--entire); } .badge.notes { background: var(--notes); }
+  .answer-foot { margin-top: 10px; font-size: 12px; color: var(--muted); }
+  .saved { border-left: 4px solid var(--notes); }
+  .error { border-left: 4px solid #c92a2a; }
+  .thinking { color: var(--muted); font-style: italic; }
+
+  #composer { border-top: 1px solid var(--line); background: var(--panel); padding: 12px 20px 16px; }
+  .composer-row { display: flex; gap: 8px; align-items: flex-end; }
+  .mode { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; flex: none; }
+  .mode button { border: 0; background: none; padding: 9px 12px; cursor: pointer; color: var(--muted); }
+  .mode button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .mode button.teach[aria-pressed="true"] { background: color-mix(in srgb, var(--notes) 15%, transparent); color: var(--notes); }
+  #input { flex: 1; resize: none; border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px;
+           background: var(--bg); min-height: 42px; max-height: 140px; }
+  #input:focus, #author:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  #send { border: 0; background: var(--accent); color: #fff; border-radius: 8px; padding: 9px 18px; cursor: pointer; font-weight: 600; }
+  #send:disabled { opacity: .5; cursor: default; }
+  .composer-opts { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-top: 10px; font-size: 13px; color: var(--muted); }
+  .composer-opts label { display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
+  #author { border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; background: var(--bg); width: 160px; }
+  select { border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; background: var(--bg); }
+
+  /* ---------- Data browser ---------- */
+  #data { display: grid; grid-template-columns: 220px 340px 1fr; min-height: 0; }
+  #data > * { min-height: 0; overflow-y: auto; }
+  .filters { border-right: 1px solid var(--line); padding: 16px 12px; background: var(--panel); }
+  .filters button { display: flex; width: 100%; justify-content: space-between; align-items: center; border: 0;
+                    background: none; padding: 7px 10px; border-radius: 8px; cursor: pointer; text-align: left; }
+  .filters button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .filters .count { color: var(--muted); font-size: 13px; }
+  .filters .sep { height: 1px; background: var(--line); margin: 12px 4px; }
+  .filters .note { font-size: 12px; color: var(--muted); padding: 0 10px; line-height: 1.45; }
+  .filters .actions { padding: 6px 10px; }
+  .filters .actions button { justify-content: center; border: 1px solid var(--line); margin-top: 6px; font-size: 13px; }
+  #doclist { border-right: 1px solid var(--line); }
+  #search { width: calc(100% - 24px); margin: 12px; padding: 7px 10px; border: 1px solid var(--line);
+            border-radius: 8px; background: var(--panel); }
+  .doc { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line);
+         background: none; padding: 10px 14px; cursor: pointer; }
+  .doc:hover { background: var(--panel); }
+  .doc[aria-current="true"] { background: var(--accent-soft); }
+  .doc .t { font-weight: 500; display: block; margin: 3px 0 2px; }
+  .doc .s { font-size: 13px; color: var(--muted); }
+  .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; }
+  .dot.on { background: var(--notes); } .dot.off { background: #adb5bd; }
+
+  #detail { padding: 22px 28px 40px; }
+  #detail h2 { margin: 8px 0 4px; font-size: 21px; letter-spacing: -.01em; }
+  .detail-sub { color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+  .facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 16px 0; font-size: 14px;
+           background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; }
+  .facts dt { color: var(--muted); } .facts dd { margin: 0; }
+  .body { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; }
+  .body h1, .body h2, .body h3 { font-size: 16px; margin: 14px 0 6px; } .body h1:first-child { margin-top: 0; }
+  .body table { border-collapse: collapse; font-size: 14px; margin: 8px 0; }
+  .body th, .body td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; }
+  .body pre, .raw { white-space: pre-wrap; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; margin: 0; }
+  .bubble { display: grid; grid-template-columns: 36px 1fr; gap: 10px; padding: 8px 0; }
+  .avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--discord); color: #fff;
+            display: grid; place-items: center; font-weight: 600; font-size: 14px; }
+  .bubble .who { font-weight: 600; } .bubble .time { color: var(--muted); font-size: 12px; margin-left: 6px; }
+  .bubble .reply { color: var(--muted); font-size: 12px; margin-left: 6px; }
+  .toggle-raw { margin-top: 14px; border: 1px solid var(--line); background: var(--panel); border-radius: 8px;
+                padding: 6px 12px; cursor: pointer; font-size: 13px; }
+  .raw { margin-top: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+         padding: 14px; max-height: 480px; overflow: auto; }
+  .people { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin-top: 14px; }
+  .person h3 { margin: 0; font-size: 16px; } .person .role { color: var(--muted); font-size: 14px; margin-bottom: 8px; }
+  .person dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 10px; margin: 0; font-size: 13px; }
+  .person dt { color: var(--muted); } .person dd { margin: 0; font-family: ui-monospace, Menlo, monospace; }
+  .placeholder { color: var(--muted); margin-top: 80px; text-align: center; }
+  .linkish { border: 0; background: none; color: #c92a2a; cursor: pointer; font-size: 13px; padding: 0; }
+
+  @media (max-width: 900px) {
+    #data { grid-template-columns: 1fr; } .filters, #doclist { border-right: 0; border-bottom: 1px solid var(--line); max-height: 40vh; }
+    header .hint { display: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Team Memory <span>· Brightcart</span></h1>
+  <nav role="tablist">
+    <button role="tab" id="tab-chat" aria-selected="true" aria-controls="chat">Ask</button>
+    <button role="tab" id="tab-data" aria-selected="false" aria-controls="data">Sample data</button>
+  </nav>
+  <div class="hint">Answers come from cognee's memory · sample data is fake</div>
+</header>
+
+<main>
+  <!-- ================= Chat ================= -->
+  <section id="chat" class="view" role="tabpanel" aria-labelledby="tab-chat">
+    <div id="thread" aria-live="polite">
+      <div class="empty" id="empty">
+        <h2>Ask the team's memory</h2>
+        <div>Answers are pulled from Discord chats, Confluence pages, Jira tickets and Entire coding sessions.</div>
+        <div class="suggestions" id="suggestions"></div>
+      </div>
+    </div>
+
+    <form id="composer" autocomplete="off">
+      <div class="composer-row">
+        <div class="mode" role="group" aria-label="Mode">
+          <button type="button" id="mode-ask" aria-pressed="true">Ask</button>
+          <button type="button" id="mode-teach" class="teach" aria-pressed="false">Remember this</button>
+        </div>
+        <textarea id="input" rows="1" placeholder="Ask a question, e.g. Who owns automating certificate renewal?" aria-label="Message"></textarea>
+        <button id="send" type="submit">Ask</button>
+      </div>
+      <div class="composer-opts" id="opts-ask">
+        <span>Search:</span>
+        <span id="source-filters"></span>
+        <label>Strategy
+          <select id="strategy">
+            <option value="fused" selected>fused (default)</option>
+            <option value="graph">graph</option>
+            <option value="vector">vector</option>
+            <option value="lexical">lexical</option>
+            <option value="hybrid">hybrid (cognee default)</option>
+          </select>
+        </label>
+      </div>
+      <div class="composer-opts" id="opts-teach" hidden>
+        <label>From <input id="author" value="Leo Garcia" aria-label="Your name"></label>
+        <span>Saved into cognee's <b>notes</b> memory. It's used in answers from now on, even after a restart.</span>
+      </div>
+    </form>
+  </section>
+
+  <!-- ================= Data browser ================= -->
+  <section id="data" class="view" role="tabpanel" aria-labelledby="tab-data" hidden>
+    <aside class="filters" id="filters"></aside>
+    <div id="doclist">
+      <input id="search" type="search" placeholder="Filter by title, person or text" aria-label="Filter documents">
+      <div id="docs"></div>
+    </div>
+    <article id="detail"><p class="placeholder">Pick a document to see it.</p></article>
+  </section>
+</main>
+
+<script>
+const SOURCES = ["discord", "confluence", "jira", "entire", "notes"];
+const LABELS = { discord: "Discord", confluence: "Confluence", jira: "Jira", entire: "Entire", notes: "Team notes" };
+const SUGGESTIONS = [
+  "Who is working on Checkout v2?",
+  "What is blocking the Checkout v2 launch?",
+  "Who has been changing the payments retry code?",
+  "What caused the checkout 502 errors?",
+  "Why did we choose OpenSearch over Algolia?",
+];
+
+const $ = (sel) => document.querySelector(sel);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const badge = (src) => `<span class="badge ${esc(src)}">${esc(src)}</span>`;
+const shortDate = (iso) => (iso || "").slice(0, 10);
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opts });
+  if (!res.ok) throw new Error(`${res.status} ${(await res.text()).slice(0, 200)}`);
+  return res.json();
+}
+
+/* ---------------- Tabs ---------------- */
+function showTab(name) {
+  for (const t of ["chat", "data"]) {
+    $(`#tab-${t}`).setAttribute("aria-selected", String(t === name));
+    $(`#${t}`).hidden = t !== name;
+  }
+  if (name === "data") loadData();
+  else $("#input").focus();
+}
+$("#tab-chat").onclick = () => showTab("chat");
+$("#tab-data").onclick = () => showTab("data");
+
+/* ---------------- Chat ---------------- */
+let mode = "ask";
+const selectedSources = new Set(SOURCES);
+
+$("#suggestions").innerHTML = SUGGESTIONS.map((q) => `<button class="chip" type="button">${esc(q)}</button>`).join("");
+$("#suggestions").onclick = (e) => { if (e.target.matches(".chip")) { setMode("ask"); send(e.target.textContent); } };
+
+$("#source-filters").innerHTML = SOURCES.map((s) =>
+  `<label><input type="checkbox" value="${s}" checked> ${LABELS[s]}</label>`).join(" ");
+$("#source-filters").onchange = (e) => { e.target.checked ? selectedSources.add(e.target.value) : selectedSources.delete(e.target.value); };
+
+function setMode(m) {
+  mode = m;
+  $("#mode-ask").setAttribute("aria-pressed", String(m === "ask"));
+  $("#mode-teach").setAttribute("aria-pressed", String(m === "teach"));
+  $("#opts-ask").hidden = m !== "ask";
+  $("#opts-teach").hidden = m !== "teach";
+  $("#send").textContent = m === "ask" ? "Ask" : "Remember";
+  $("#input").placeholder = m === "ask"
+    ? "Ask a question, e.g. Who owns automating certificate renewal?"
+    : "Tell it a fact, e.g. Raj Patel has taken over as tech lead for Checkout v2.";
+  $("#input").focus();
+}
+$("#mode-ask").onclick = () => setMode("ask");
+$("#mode-teach").onclick = () => setMode("teach");
+
+$("#input").addEventListener("input", (e) => { e.target.style.height = "auto"; e.target.style.height = e.target.scrollHeight + "px"; });
+$("#input").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#composer").requestSubmit(); }
+});
+$("#composer").onsubmit = (e) => { e.preventDefault(); const text = $("#input").value.trim(); if (text) send(text); };
+
+function append(html, cls = "") {
+  $("#empty")?.remove();
+  const div = document.createElement("div");
+  div.className = cls;
+  div.innerHTML = html;
+  $("#thread").append(div);
+  div.scrollIntoView({ behavior: "smooth", block: "end" });
+  return div;
+}
+
+async function send(text) {
+  $("#input").value = ""; $("#input").style.height = "auto";
+  $("#send").disabled = true;
+  const teaching = mode === "teach";
+  append(`${teaching ? '<span class="tag">Remember this</span>' : ""}${esc(text)}`, `msg-user${teaching ? " teach" : ""}`);
+  const pending = append(teaching ? "Saving to memory…" : "Searching memory…", "card thinking");
+  try {
+    if (teaching) {
+      const r = await api("/api/teach", { method: "POST", body: JSON.stringify({ note: text, author: $("#author").value }) });
+      pending.className = "card saved";
+      pending.innerHTML = `Saved to memory as <b>${esc(r.id)}</b>${r.people.length ? ` (mentions ${esc(r.people.join(", "))})` : ""}.
+        It will be used in answers from now on, even after a restart.`;
+      dataCache = null;
+    } else {
+      const started = performance.now();
+      const r = await api("/api/ask", { method: "POST",
+        body: JSON.stringify({ question: text, sources: [...selectedSources], strategy: $("#strategy").value }) });
+      pending.className = "card answer";
+      pending.innerHTML = renderAnswer(r, Math.round(performance.now() - started));
+    }
+  } catch (err) {
+    pending.className = "card error";
+    pending.textContent = `Something went wrong: ${err.message}`;
+  } finally {
+    $("#send").disabled = false;
+    $("#input").focus();
+  }
+}
+
+function renderAnswer(r, ms) {
+  if (!r.sources.length) return "I couldn't find anything about that in the team's memory.";
+  const num = Object.fromEntries(r.sources.map((s, i) => [`${s.source}:${s.id}`, i + 1]));
+  const lines = r.answer.length
+    ? `<ul>${r.answer.map((a) => `<li class="${a.cite.startsWith("notes:") ? "from-note" : ""}">${esc(a.text)}
+         <button class="cite" data-key="${esc(a.cite)}" title="Open source">${num[a.cite] ?? "?"}</button></li>`).join("")}</ul>`
+    : `<p>No single line matched; see the sources below.</p>`;
+  const sources = r.sources.map((s, i) => `
+    <div class="src"><span class="n">[${i + 1}]</span>${badge(s.source)}
+      <span><button class="title" data-key="${esc(`${s.source}:${s.id}`)}">${esc(s.title)}</button>
+      ${s.people?.length ? `<span class="who"> · ${esc(s.people.join(", "))}</span>` : ""}
+      ${s.date ? `<span class="who"> · ${esc(shortDate(s.date))}</span>` : ""}
+      ${s.url ? ` · <a href="${esc(s.url)}" target="_blank" rel="noopener">link</a>` : ""}</span></div>`).join("");
+  return `${lines}<div class="sources"><h3>Sources</h3>${sources}</div>
+    <div class="answer-foot">cognee recall · ${esc(r.strategy)} search · ${ms} ms</div>`;
+}
+
+// Clicking a citation opens that document in the data browser.
+$("#thread").addEventListener("click", (e) => {
+  const key = e.target.closest("[data-key]")?.dataset.key;
+  if (key) { showTab("data"); openDoc(key); }
+});
+
+/* ---------------- Data browser ---------------- */
+let dataCache = null, filter = "all", current = null;
+
+async function loadData(force = false) {
+  if (dataCache && !force) return renderData();
+  $("#docs").innerHTML = `<p class="placeholder">Loading…</p>`;
+  dataCache = await api("/api/sources");
+  renderData();
+}
+
+function renderData() {
+  const docs = dataCache.documents;
+  const count = (s) => docs.filter((d) => d.source === s).length;
+  const loaded = docs.filter((d) => d.in_memory).length;
+  $("#filters").innerHTML = `
+    <button data-filter="all" aria-pressed="${filter === "all"}">All documents <span class="count">${docs.length}</span></button>
+    ${SOURCES.map((s) => `<button data-filter="${s}" aria-pressed="${filter === s}">
+      <span>${badge(s)} ${LABELS[s]}</span><span class="count">${count(s)}</span></button>`).join("")}
+    <div class="sep"></div>
+    <button data-filter="people" aria-pressed="${filter === "people"}">People <span class="count">${dataCache.people.length}</span></button>
+    <div class="sep"></div>
+    <p class="note"><span class="dot on"></span>${loaded} of ${docs.length} are in cognee's memory.
+      This view reads the sample files; answers in <b>Ask</b> come only from cognee.</p>
+    <div class="actions">
+      <button id="reload-btn" type="button">Load changes into memory</button>
+      ${count("notes") ? `<button id="clear-notes" type="button">Forget all team notes</button>` : ""}
+    </div>`;
+  renderList();
+}
+
+$("#filters").addEventListener("click", async (e) => {
+  const f = e.target.closest("[data-filter]")?.dataset.filter;
+  if (f) { filter = f; renderData(); if (f === "people") renderPeople(); return; }
+  if (e.target.id === "reload-btn") {
+    e.target.disabled = true; e.target.textContent = "Loading… (can take a few minutes)";
+    try {
+      const r = await api("/api/ingest", { method: "POST" });
+      alert(`Done: ${r.added} added, ${r.updated} updated, ${r.unchanged} unchanged.`);
+    } catch (err) { alert(err.message); }
+    loadData(true);
+  }
+  if (e.target.id === "clear-notes" && confirm("Forget every team note? They will be removed from cognee.")) {
+    await api("/api/notes", { method: "DELETE" });
+    current = null; $("#detail").innerHTML = `<p class="placeholder">Pick a document to see it.</p>`;
+    loadData(true);
+  }
+});
+
+$("#search").addEventListener("input", renderList);
+
+function renderList() {
+  const q = $("#search").value.toLowerCase();
+  if (filter === "people") { $("#docs").innerHTML = ""; return; }
+  const docs = dataCache.documents.filter((d) =>
+    (filter === "all" || d.source === filter) &&
+    (!q || [d.title, d.body, d.people.join(" "), JSON.stringify(d.metadata)].join(" ").toLowerCase().includes(q)));
+  $("#docs").innerHTML = docs.map((d) => `
+    <button class="doc" data-doc="${esc(d.key)}" aria-current="${d.key === current}">
+      ${badge(d.source)} <span class="s">${esc(shortDate(d.timestamp))}</span>
+      <span class="t">${esc(d.title)}</span>
+      <span class="s"><span class="dot ${d.in_memory ? "on" : "off"}" title="${d.in_memory ? "In cognee's memory" : "Not loaded yet"}"></span>${esc(d.people.join(", ") || d.metadata.Author || "")}</span>
+    </button>`).join("") || `<p class="placeholder">Nothing matches.</p>`;
+}
+
+$("#docs").addEventListener("click", (e) => {
+  const key = e.target.closest("[data-doc]")?.dataset.doc;
+  if (key) openDoc(key);
+});
+
+async function openDoc(key) {
+  if (!dataCache) await loadData();
+  const d = dataCache.documents.find((x) => x.key === key);
+  if (!d) { $("#detail").innerHTML = `<p class="placeholder">That document isn't in the sample data.</p>`; return; }
+  current = key;
+  if (filter !== "all" && filter !== d.source) { filter = "all"; renderData(); } else renderList();
+  document.querySelector(`[data-doc="${CSS.escape(key)}"]`)?.scrollIntoView({ block: "nearest" });
+
+  const facts = Object.entries(d.metadata).filter(([, v]) => v)
+    .map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("");
+  $("#detail").innerHTML = `
+    ${badge(d.source)}
+    <h2>${esc(d.title)}</h2>
+    <div class="detail-sub">
+      ${d.timestamp ? `<span>${esc(d.timestamp.replace("T", " ").slice(0, 16))}</span>` : ""}
+      ${d.people.length ? `<span>${esc(d.people.join(", "))}</span>` : ""}
+      <span><span class="dot ${d.in_memory ? "on" : "off"}"></span>${d.in_memory ? "In cognee's memory" : "Not loaded yet"}</span>
+      ${d.url ? `<a href="${esc(d.url)}" target="_blank" rel="noopener">Open original ↗</a>` : ""}
+    </div>
+    ${facts ? `<dl class="facts">${facts}</dl>` : ""}
+    ${d.source === "notes" ? renderNote(d) : `<div class="body">${renderBody(d)}</div>`}
+    ${d.file ? `<button class="toggle-raw" data-file="${esc(d.file)}">Show original file (data/${esc(d.file)})</button><div id="raw"></div>` : ""}`;
+}
+
+$("#detail").addEventListener("click", async (e) => {
+  const file = e.target.dataset.file;
+  if (file) {
+    const box = $("#raw");
+    if (box.innerHTML) { box.innerHTML = ""; e.target.textContent = `Show original file (data/${file})`; return; }
+    const r = await api(`/api/file?path=${encodeURIComponent(file)}`);
+    box.innerHTML = `<pre class="raw">${esc(r.text)}</pre>`;
+    e.target.textContent = "Hide original file";
+  }
+  if (e.target.dataset.forget) {
+    if (!confirm("Forget this note? It will be removed from cognee.")) return;
+    await api(`/api/notes/${encodeURIComponent(e.target.dataset.forget)}`, { method: "DELETE" });
+    current = null; $("#detail").innerHTML = `<p class="placeholder">Note forgotten.</p>`;
+    loadData(true);
+  }
+});
+
+function renderNote(d) {
+  return `<div class="body"><p>${esc(d.title.replace(/^Team note: /, ""))}</p>
+    <p class="detail-sub">Taught in the Ask tab with "Remember this". Stored only in cognee's <b>notes</b> memory.</p>
+    <button class="linkish" data-forget="${esc(d.id)}">Forget this note</button></div>`;
+}
+
+function renderBody(d) {
+  if (d.source === "discord") {
+    return d.body.split("\n").map((line) => {
+      const m = line.match(/^\[(\d\d:\d\d)\] (.+?)( \(reply\))?: (.*)$/);
+      if (!m) return `<p>${esc(line)}</p>`;
+      const initials = m[2].split(" ").map((w) => w[0]).join("").slice(0, 2);
+      return `<div class="bubble"><div class="avatar">${esc(initials)}</div><div>
+        <span class="who">${esc(m[2])}</span><span class="time">${esc(m[1])}</span>${m[3] ? '<span class="reply">↳ reply</span>' : ""}
+        <div>${esc(m[4])}</div></div></div>`;
+    }).join("");
+  }
+  return markdown(d.body);
+}
+
+// Small Markdown renderer for the sample pages: headings, lists, tables, bold, italics.
+function markdown(src) {
+  const inline = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(^|\W)_(.+?)_(?=\W|$)/g, "$1<i>$2</i>");
+  const out = []; let list = null, table = null;
+  const flush = () => {
+    if (list) { out.push(`<ul>${list.join("")}</ul>`); list = null; }
+    if (table) {
+      const rows = table.filter((r) => !/^\|?\s*-{3}/.test(r)).map((r) => r.replace(/^\||\|$/g, "").split("|"));
+      out.push(`<table>${rows.map((cells, i) => `<tr>${cells.map((c) => i ? `<td>${inline(c.trim())}</td>` : `<th>${inline(c.trim())}</th>`).join("")}</tr>`).join("")}</table>`);
+      table = null;
+    }
+  };
+  for (const line of src.split("\n")) {
+    const h = line.match(/^(#{1,3}) (.*)/);
+    if (h) { flush(); out.push(`<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`); continue; }
+    if (/^\s*[-*] /.test(line) || /^\s*\d+\. /.test(line)) { if (table) flush(); (list ??= []).push(`<li>${inline(line.replace(/^\s*([-*]|\d+\.) /, ""))}</li>`); continue; }
+    if (line.startsWith("|")) { if (list) flush(); (table ??= []).push(line); continue; }
+    flush();
+    if (line.trim()) out.push(`<p>${inline(line)}</p>`);
+  }
+  flush();
+  return out.join("");
+}
+
+function renderPeople() {
+  current = null;
+  $("#detail").innerHTML = `<h2>People</h2>
+    <div class="detail-sub">One name per person across every source (data/people.json). Handles from Discord, Jira and GitHub are mapped to it when loading.</div>
+    <div class="people">${dataCache.people.map((p) => `
+      <div class="card person"><h3>${esc(p.name)}</h3><div class="role">${esc(p.role)}</div>
+        <dl><dt>Discord</dt><dd>${esc(p.discord)}</dd><dt>Jira</dt><dd>${esc(p.jira)}</dd><dt>GitHub</dt><dd>${esc(p.github)}</dd></dl>
+      </div>`).join("")}</div>`;
+}
+
+// Deep links: #ask=question asks it, #data opens the data browser, #doc=jira:CHK-31 opens one document, #people the people list.
+function route() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (h.startsWith("ask=")) { showTab("chat"); setMode("ask"); send(h.slice(4)); history.replaceState(null, "", location.pathname); }
+  else if (h.startsWith("doc=")) { showTab("data"); openDoc(h.slice(4)); }
+  else if (h === "people") { showTab("data"); loadData().then(() => { filter = "people"; renderData(); renderPeople(); }); }
+  else if (h === "data") showTab("data");
+  else $("#input").focus();
+}
+window.addEventListener("hashchange", route);
+route();
+</script>
+</body>
+</html>

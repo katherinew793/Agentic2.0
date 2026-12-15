@@ -5,6 +5,7 @@ document has its old copy removed from cognee before the new one is added.
 """
 
 import json
+from uuid import UUID
 from pathlib import Path
 
 from teammemory.config import PROJECT_ROOT, STORE
@@ -72,7 +73,7 @@ async def ingest(sources: list[str], entire_live: bool = False, reset: bool = Fa
             continue
 
         if previous and previous.get("data_id"):
-            await cognee.forget(data_id=previous["data_id"], dataset=doc.source)
+            await cognee.forget(data_id=UUID(previous["data_id"]), dataset=doc.source)
 
         result = await cognee.remember(doc.to_text(), dataset_name=doc.source)
         state[doc.key] = {"hash": digest, "data_id": _data_id(result), "title": doc.title}
