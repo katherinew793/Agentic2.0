@@ -2,6 +2,7 @@ import asyncio
 import pathlib
 import sys
 
+from teammemory import config  # noqa: F401  (must come before cognee)
 import cognee
 
 DATASET = "starter"
