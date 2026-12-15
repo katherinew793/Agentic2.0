@@ -109,7 +109,9 @@ Writing a header like `Source: jira SUP-1093 | Assignee: Dana | Status: In Progr
 
 ### Phase 2: Ask questions
 - [ ] Found in Phase 1: the right passages are retrieved but not always first. For "What is blocking the Checkout v2 launch?", CHK-31 ("is blocked by PAY-15") ranks 3rd and the Discord message 4th. Fix the ranking as part of the search-type comparison.
-- [ ] Found in Phase 1: `recall(datasets=[...])` still returns the old `starter` dataset (`incident.md`), and results show `dataset_name` None. Check how dataset filtering works with access control off, then forget or reload `starter`.
+- [ ] Found in Phase 1: "What caused the checkout 502 errors?" ranks the postmortem 7th and the #incidents chat 10th, behind loosely related checkout documents.
+- [ ] Found in Phase 1: results show `dataset_name` None when searching several datasets. Citations should come from each document's `Source:` header line instead.
+- [x] Removed `data/starter/` and forgot the `starter` dataset in cognee (its content is covered by the Brightcart sample data).
 - [ ] `ask(question)` wraps `cognee.recall` and returns the answer plus source citations (id, title, url).
 - [ ] A small test set of questions with known answers taken from the sample data ("who owns X", "what caused Y", "what's blocking Z").
 - [ ] **Decision checkpoint (hackathon #4):** compare the search types (graph completion vs. chunks) on that test set and pick a default. Do it in one Claude Code session, then commit and push with the results in the commit message.
