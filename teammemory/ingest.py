@@ -44,11 +44,11 @@ def _data_id(result) -> str | None:
 def collect(sources: list[str], entire_live: bool = False) -> list[Document]:
     docs = []
     for name in sources:
-        if name == "entire" and entire_live:
-            docs += entire.load_live()
-        else:
-            connector = CONNECTORS[name]
-            docs += connector.load(PROJECT_ROOT / connector.DEFAULT_PATH)
+        connector = CONNECTORS[name]
+        docs += connector.load(PROJECT_ROOT / connector.DEFAULT_PATH)
+        if name == "entire":
+            # This project's real checkpoints: read fresh with entire_live, else the last copy.
+            docs += entire.load_live() if entire_live else entire.load_live_cached()
     return docs
 
 

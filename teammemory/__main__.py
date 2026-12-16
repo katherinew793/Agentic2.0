@@ -24,7 +24,7 @@ def main(argv=None) -> int:
     p_ingest.add_argument("--source", choices=list(CONNECTORS), action="append",
                           help="Only this source (repeatable). Default: all.")
     p_ingest.add_argument("--entire-live", action="store_true",
-                          help="Read this repo's real Entire checkpoints instead of data/entire/")
+                          help="Also load this project's real Entire checkpoints (how Team Memory was built)")
     p_ingest.add_argument("--reset", action="store_true",
                           help="Forget the chosen sources in cognee before loading")
 

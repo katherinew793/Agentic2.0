@@ -92,6 +92,11 @@
   select { border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; background: var(--bg); }
 
   /* ---------- Data browser ---------- */
+  #graph { display: flex; flex-direction: column; }
+  #graph[hidden] { display: none; }
+  .graph-note { margin: 0; padding: 10px 16px; color: var(--muted); font-size: 14px; border-bottom: 1px solid var(--line); }
+  #graph-status { font-size: 13px; }
+  #graph-frame { flex: 1; width: 100%; border: 0; min-height: 0; }
   #data { display: grid; grid-template-columns: 220px 340px 1fr; min-height: 0; }
   #data > * { min-height: 0; overflow-y: auto; }
   .filters { border-right: 1px solid var(--line); padding: 16px 12px; background: var(--panel); }
@@ -116,6 +121,13 @@
   .dot.on { background: var(--notes); } .dot.off { background: #adb5bd; }
 
   #detail { padding: 22px 28px 40px; }
+  .new-form { display: grid; gap: 6px; max-width: 560px; margin-top: 14px; }
+  .new-form label { font-size: 13px; font-weight: 600; margin-top: 8px; }
+  .new-form input, .new-form select, .new-form textarea { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+  .new-form div { margin-top: 12px; }
+  .new-form .primary { padding: 8px 14px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; cursor: pointer; }
+  .new-form .primary:disabled { opacity: .6; cursor: default; }
+  .muted { color: var(--muted); font-size: 14px; }
   #detail h2 { margin: 8px 0 4px; font-size: 21px; letter-spacing: -.01em; }
   .detail-sub { color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
   .facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 16px 0; font-size: 14px;
@@ -154,6 +166,7 @@
   <nav role="tablist">
     <button role="tab" id="tab-chat" aria-selected="true" aria-controls="chat">Ask</button>
     <button role="tab" id="tab-data" aria-selected="false" aria-controls="data">Sample data</button>
+    <button role="tab" id="tab-graph" aria-selected="false" aria-controls="graph">Memory graph</button>
   </nav>
   <div class="hint">Answers come from cognee's memory · sample data is fake</div>
 </header>
@@ -207,6 +220,14 @@
     </div>
     <article id="detail"><p class="placeholder">Pick a document to see it.</p></article>
   </section>
+
+  <!-- ================= Memory graph ================= -->
+  <section id="graph" class="view" role="tabpanel" aria-labelledby="tab-graph" hidden>
+    <p class="graph-note">The knowledge graph cognee built from the sources: people, tickets, places and
+      decisions, and how they connect. Answers are found by searching this graph together with the text.
+      <button id="graph-refresh">Redraw</button> <span id="graph-status"></span></p>
+    <iframe id="graph-frame" title="cognee knowledge graph"></iframe>
+  </section>
 </main>
 
 <script>
@@ -233,15 +254,49 @@ async function api(path, opts = {}) {
 
 /* ---------------- Tabs ---------------- */
 function showTab(name) {
-  for (const t of ["chat", "data"]) {
+  for (const t of ["chat", "data", "graph"]) {
     $(`#tab-${t}`).setAttribute("aria-selected", String(t === name));
     $(`#${t}`).hidden = t !== name;
   }
   if (name === "data") loadData();
+  else if (name === "graph") { if (!$("#graph-frame").src) showGraph(); }
   else $("#input").focus();
 }
+// cognee's drawing takes about 2 minutes, so the server saves it; Redraw makes a new one.
+const timeAgo = (iso) => {
+  const min = Math.round((Date.now() - new Date(iso)) / 60000);
+  return min < 1 ? "just now" : min < 60 ? `${min} min ago` : new Date(iso).toLocaleString();
+};
+function renderGraphStatus(st) {
+  const btn = $("#graph-refresh");
+  btn.disabled = st.drawing;
+  btn.textContent = st.drawing ? "Drawing…" : "Redraw";
+  $("#graph-status").textContent = st.drawing
+    ? `Drawing a new one (1–2 minutes, started ${timeAgo(st.started)}). The saved drawing stays until it's done.`
+    : st.error ? `Drawing failed: ${st.error}`
+    : st.drawn_at ? `Drawn ${timeAgo(st.drawn_at)}. Redraw after loading new data.` : "";
+}
+async function showGraph() {
+  $("#graph-frame").src = `/api/graph?t=${Date.now()}`;
+  const st = await api("/api/graph/status");
+  renderGraphStatus(st);
+  if (st.drawing) waitForGraph();
+}
+async function waitForGraph() {
+  for (;;) {
+    await new Promise((r) => setTimeout(r, 3000));
+    const st = await api("/api/graph/status");
+    renderGraphStatus(st);
+    if (!st.drawing) { if (!st.error) $("#graph-frame").src = `/api/graph?t=${Date.now()}`; return; }
+  }
+}
+$("#graph-refresh").onclick = async () => {
+  renderGraphStatus(await api("/api/graph/redraw", { method: "POST" }));
+  waitForGraph();
+};
 $("#tab-chat").onclick = () => showTab("chat");
 $("#tab-data").onclick = () => showTab("data");
+$("#tab-graph").onclick = () => showTab("graph");
 
 /* ---------------- Chat ---------------- */
 let mode = "ask";
@@ -367,6 +422,7 @@ function renderData() {
     <p class="note"><span class="dot on"></span>${loaded} of ${docs.length} are in cognee's memory.
       This view reads the sample files; answers in <b>Ask</b> come only from cognee.</p>
     <div class="actions">
+      <button id="new-btn" type="button">+ New item</button>
       <button id="reload-btn" type="button">Load changes into memory</button>
       ${count("notes") ? `<button id="clear-notes" type="button">Forget all team notes</button>` : ""}
     </div>`;
@@ -376,6 +432,7 @@ function renderData() {
 $("#filters").addEventListener("click", async (e) => {
   const f = e.target.closest("[data-filter]")?.dataset.filter;
   if (f) { filter = f; renderData(); if (f === "people") renderPeople(); return; }
+  if (e.target.id === "new-btn") { current = null; renderList(); showNewForm(); return; }
   if (e.target.id === "reload-btn") {
     e.target.disabled = true; e.target.textContent = "Loading… (can take a few minutes)";
     try {
@@ -392,6 +449,76 @@ $("#filters").addEventListener("click", async (e) => {
 });
 
 $("#search").addEventListener("input", renderList);
+
+/* ---------------- New item (written to the sample files, then loaded into cognee) ---------------- */
+const NEW_FIELDS = {
+  discord: [
+    ["channel", "Channel", "text", "party-planning"],
+    ["author", "From", "person"],
+    ["content", "Message", "area", "Mention people with @handle, e.g. @chloe.cooks"],
+  ],
+  confluence: [
+    ["title", "Page title", "text", "Decision — Party theme"],
+    ["author", "Author", "person"],
+    ["body", "Page text (Markdown)", "area", "## Decision\nWe picked a winter theme. Owner: Grace Hall"],
+    ["labels", "Labels (comma-separated)", "text", "decision"],
+  ],
+  jira: [
+    ["summary", "Summary", "text", "Buy decorations"],
+    ["assignee", "Assignee", "person"],
+    ["reporter", "Reporter", "person"],
+    ["status", "Status", "jira_statuses"],
+    ["description", "Description", "area", "What needs doing, by when"],
+    ["labels", "Labels (comma-separated)", "text", "setup"],
+  ],
+  entire: [
+    ["author", "Author", "person"],
+    ["agent", "AI agent", "entire_agents"],
+    ["message", "Commit message", "text", "PARTY-9: add a photo gallery page"],
+    ["intent", "Goal of the session", "text", "Let guests see photos after the party"],
+    ["files", "Files changed (comma-separated)", "text", "website/gallery.html"],
+    ["branch", "Branch", "text", "main"],
+  ],
+};
+
+function newField([name, label, kind, hint]) {
+  const id = `nf-${name}`;
+  const options = (list) => list.map((o) => `<option>${esc(o)}</option>`).join("");
+  let input;
+  if (kind === "person") input = `<select id="${id}" name="${name}">${options(dataCache.people.map((p) => p.name))}</select>`;
+  else if (kind === "area") input = `<textarea id="${id}" name="${name}" rows="6" placeholder="${esc(hint)}"></textarea>`;
+  else if (dataCache.choices?.[kind]) input = `<select id="${id}" name="${name}">${options(dataCache.choices[kind])}</select>`;
+  else input = `<input id="${id}" name="${name}" placeholder="${esc(hint)}"${name === "channel" || name === "branch" ? ` value="${esc(hint)}"` : ""}>`;
+  return `<label for="${id}">${esc(label)}</label>${input}`;
+}
+
+function showNewForm(source = "discord") {
+  $("#detail").innerHTML = `
+    <h2>New item</h2>
+    <p class="muted">Written to the sample files in that source's real format, then loaded into cognee's memory
+      so you can ask about it. Loading takes about 10–30 seconds.</p>
+    <form id="new-form" class="new-form">
+      <label for="nf-source">Source</label>
+      <select id="nf-source">${["discord", "confluence", "jira", "entire"].map((s) =>
+        `<option value="${s}"${s === source ? " selected" : ""}>${LABELS[s]}</option>`).join("")}</select>
+      ${NEW_FIELDS[source].map(newField).join("")}
+      <div><button type="submit" class="primary">Save and load into memory</button> <span id="nf-status" class="muted"></span></div>
+    </form>`;
+  $("#nf-source").onchange = (e) => showNewForm(e.target.value);
+  $("#new-form").onsubmit = async (e) => {
+    e.preventDefault();
+    const fields = Object.fromEntries([...new FormData(e.target)].map(([k, v]) => [k, String(v)]));
+    const btn = e.target.querySelector("button[type=submit]");
+    btn.disabled = true; $("#nf-status").textContent = "Saving and loading into memory…";
+    try {
+      const r = await api(`/api/new/${source}`, { method: "POST", body: JSON.stringify(fields) });
+      await loadData(true);
+      openDoc(r.key);
+    } catch (err) {
+      btn.disabled = false; $("#nf-status").textContent = err.message.replace(/^\d+ /, "");
+    }
+  };
+}
 
 function renderList() {
   const q = $("#search").value.toLowerCase();
@@ -514,6 +641,7 @@ function route() {
   else if (h.startsWith("doc=")) { showTab("data"); openDoc(h.slice(4)); }
   else if (h === "people") { showTab("data"); loadData().then(() => { filter = "people"; renderData(); renderPeople(); }); }
   else if (h === "data") showTab("data");
+  else if (h === "graph") showTab("graph");
   else $("#input").focus();
 }
 window.addEventListener("hashchange", route);

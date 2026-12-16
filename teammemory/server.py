@@ -7,22 +7,26 @@ Run with: python -m teammemory serve   →   http://localhost:8000
   loaded and check answers against it. It is not used to answer questions.
 """
 
+import asyncio
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 
 from teammemory import config  # noqa: F401  (must come before cognee)
 from teammemory.answer import DEFAULT_STRATEGY, SOURCES, ask
-from teammemory.config import PROJECT_ROOT
+from teammemory.authoring import ADDERS, ENTIRE_AGENTS, JIRA_STATUSES
+from teammemory.config import PROJECT_ROOT, STORE
 from teammemory.connectors import CONNECTORS
 from teammemory.ingest import _load_state, collect, ingest
 from teammemory.notes import forget_note, list_notes, teach
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel, Field
 
 STATIC = Path(__file__).parent / "static"
 DATA = PROJECT_ROOT / "data"
+GRAPH_FILE = STORE / "graph.html"
 
 app = FastAPI(title="Team Memory")
 
@@ -54,6 +58,20 @@ async def api_ask(req: AskRequest):
 async def api_teach(req: TeachRequest):
     doc = await teach(req.note, req.author.strip() or "A teammate")
     return {"id": doc.id, "key": doc.key, "people": doc.people, "timestamp": doc.timestamp}
+
+
+@app.post("/api/new/{source}")
+async def api_new(source: str, fields: dict[str, str]):
+    """Add a Discord message, Confluence page, Jira issue or Entire checkpoint to the
+    sample files, then load it into cognee (unchanged documents are skipped)."""
+    if source not in ADDERS:
+        raise HTTPException(404, f"Unknown source: {source}")
+    try:
+        key = ADDERS[source](**fields)
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(400, str(exc))
+    counts = await ingest([source])
+    return {"key": key, **counts}
 
 
 @app.get("/api/notes")
@@ -95,7 +113,8 @@ async def api_sources():
             "metadata": {"Author": note.get("author", "")}, "body": "", "in_memory": True, "file": None,
         })
     people = json.loads((DATA / "people.json").read_text())["people"]
-    return {"documents": docs, "people": people}
+    return {"documents": docs, "people": people,
+            "choices": {"jira_statuses": JIRA_STATUSES, "entire_agents": ENTIRE_AGENTS}}
 
 
 def _file_for(doc) -> str | None:
@@ -116,6 +135,61 @@ async def api_file(path: str):
     if DATA.resolve() not in target.parents or not target.is_file():
         raise HTTPException(404, "No such file")
     return {"path": path, "text": target.read_text()}
+
+
+# cognee's graph drawing takes about 2 minutes (its semantic layout embeds every node),
+# so it is drawn on request in the background, saved, and the saved page is reused.
+_graph_job: dict = {"task": None, "started": None, "error": None}
+
+NO_DRAWING_YET = """<!DOCTYPE html><meta charset="utf-8"><body style="font:15px system-ui;color:#5d6778;
+padding:40px;text-align:center">No drawing yet. Click <b>Redraw</b> above to draw cognee's graph
+(it takes 1–2 minutes, and you can keep asking questions meanwhile).</body>"""
+
+
+async def _draw_graph() -> None:
+    import cognee
+    partial = GRAPH_FILE.with_suffix(".drawing.html")
+    try:
+        await cognee.visualize_graph(destination_file_path=str(partial), dataset=None, full=True)
+        partial.replace(GRAPH_FILE)  # swap in only a finished drawing
+        _graph_job["error"] = None
+    except Exception as exc:  # report it on the page; keep the previous drawing
+        _graph_job["error"] = f"{exc.__class__.__name__}: {exc}"[:300]
+        partial.unlink(missing_ok=True)
+
+
+def _graph_status() -> dict:
+    task = _graph_job["task"]
+    drawn = GRAPH_FILE.stat().st_mtime if GRAPH_FILE.exists() else None
+    return {
+        "drawing": bool(task and not task.done()),
+        "started": _graph_job["started"],
+        "drawn_at": datetime.fromtimestamp(drawn, timezone.utc).isoformat() if drawn else None,
+        "error": _graph_job["error"],
+    }
+
+
+@app.get("/api/graph")
+async def api_graph():
+    """The last saved drawing of cognee's knowledge graph, drawn by cognee's own visualizer."""
+    if not GRAPH_FILE.exists():
+        return HTMLResponse(NO_DRAWING_YET)
+    return FileResponse(GRAPH_FILE, media_type="text/html")
+
+
+@app.get("/api/graph/status")
+async def api_graph_status():
+    return _graph_status()
+
+
+@app.post("/api/graph/redraw")
+async def api_graph_redraw():
+    """Start drawing the graph again in the background (one drawing at a time)."""
+    if not _graph_status()["drawing"]:
+        GRAPH_FILE.parent.mkdir(parents=True, exist_ok=True)
+        _graph_job.update(task=asyncio.create_task(_draw_graph()),
+                          started=datetime.now(timezone.utc).isoformat(), error=None)
+    return _graph_status()
 
 
 @app.post("/api/ingest")

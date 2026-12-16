@@ -17,7 +17,7 @@ import httpx
 
 MODEL = os.getenv("ANSWER_MODEL", "llama3.2:3b")
 OLLAMA_URL = os.getenv("ANSWER_OLLAMA_URL", "http://localhost:11434").rstrip("/")
-MAX_CHARS_PER_DOC = 1500  # keeps the prompt well inside the model's 4,096-token window
+MAX_CHARS_PER_DOC = 3000  # 5 documents stay well inside the 8,192-token window below
 TIMEOUT_SECONDS = 60
 
 SYSTEM_PROMPT = """You answer questions about a team, using only the numbered sources you are given.
@@ -60,7 +60,7 @@ async def write_answer(question: str, docs) -> str | None:
     payload = {
         "model": MODEL,
         "stream": False,
-        "options": {"temperature": 0, "num_ctx": 4096},
+        "options": {"temperature": 0, "num_ctx": 8192},
         "messages": [
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": _prompt(question, docs)},
