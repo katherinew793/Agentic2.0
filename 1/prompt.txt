@@ -1,0 +1,73 @@
+yes
+
+---
+
+how is this proj based on the judging criteria:
+
+
+<pasted_content id="52f5">
+Criterion
+Weight
+What judges look for
+Depth of Cognee integration
+25%
+Graph memory that is load-bearing, recalled at runtime and persistent across sessions
+Technical execution
+25%
+A working demo, clean architecture, sensible error handling
+Real-world impact
+20%
+A real bottleneck solved, with a clear user and measurable time saved
+Use of Entire
+15%
+A clear decision story from a real checkpoint: what you tried, what you learned, what changed; extra credit for giving that checkpoint to your app or using a Trail
+Demo and storytelling
+10%
+A clear before-and-after, visible memory, a tight live demo
+Security
+5%
+Code is free of security vulnerabilities. Judges can use https://github.com/javiergarza-snyk/app-security-score to get a security score on a GitHub repo  
+
+</pasted_content id="52f5">
+
+---
+
+do the first three
+
+---
+
+<task-notification>
+<task-id>b05xypti9</task-id>
+<tool-use-id>toolu_014Ah6arNBXtJyh6jg9w4g49</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-katherine-Desktop-agentic2-0/e62653d3-22cc-4128-912f-e46b7b46a396/tasks/b05xypti9.output</output-file>
+<status>completed</status>
+<summary>Background command "Run the scorecard in the test copy" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+quit the drawing step
+
+---
+
+how fast can you make sample data
+
+---
+
+can you make it so that i can manually make a discord message, confluence, jira, and entire
+
+---
+
+how long does the drawing take
+
+---
+
+build out open 1
+
+---
+
+build out option 1
+
+---
+
+commit

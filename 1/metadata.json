@@ -1,0 +1,56 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01M9Y2K7PSA85WP0X86F3Y308Z",
+  "session_id": "e62653d3-22cc-4128-912f-e46b7b46a396",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-16T00:03:53.470652Z",
+  "branch": "main",
+  "checkpoints_count": 8,
+  "save_step_count": 5,
+  "files_touched": [
+    "teammemory/__main__.py",
+    "teammemory/authoring.py",
+    "teammemory/connectors/entire.py",
+    "teammemory/ingest.py",
+    "teammemory/llm.py",
+    "teammemory/server.py",
+    "teammemory/static/index.html"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-opus-5-5",
+  "turn_id": "d2520ce7d4c7",
+  "checkpoint_transcript_start": 2788,
+  "transcript_lines_at_start": 2788,
+  "compact_transcript_start": 311,
+  "token_usage": {
+    "input_tokens": 138,
+    "cache_creation_tokens": 91979,
+    "cache_read_tokens": 8906683,
+    "output_tokens": 48258,
+    "api_call_count": 68
+  },
+  "session_token_usage": {
+    "input_tokens": 618,
+    "cache_creation_tokens": 492543,
+    "cache_read_tokens": 52856890,
+    "output_tokens": 251155,
+    "api_call_count": 302
+  },
+  "redaction": {
+    "replacements": 85,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 2,
+      "credentialed_uri": 0,
+      "entropy": 83,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "session_metrics": {
+    "turn_count": 35
+  }
+}
